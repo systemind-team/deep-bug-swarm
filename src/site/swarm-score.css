@@ -1,0 +1,127 @@
+/*
+ * The swarm's score (app/review/swarm-score.tsx). Every colour is one of the page's tokens
+ * (app/review/review.css), so it follows the page's theme. Lanes are a fixed height with nothing
+ * between them: the curves are drawn in one SVG stretched over all the lanes, ten units to a lane.
+ */
+.rv-page .sc { --sc-seat: 232px; --sc-lane: 30px; display: grid; gap: 0; min-width: 0; }
+.rv-page .sc.dense { --sc-seat: 104px; --sc-lane: 13px; }
+.rv-page .sc-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); min-width: 0; }
+.rv-page .sc-score { padding: 22px 24px 18px; min-width: 0; }
+.rv-page .sc-side { border-left: 1px solid var(--line); padding: 22px 24px; min-width: 0; }
+
+.rv-page .sc-axis { display: grid; grid-template-columns: var(--sc-seat) minmax(0, 1fr); height: 22px; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.rv-page .sc-axis > div { position: relative; }
+.rv-page .sc-axis i { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
+.rv-page .sc-axis i.now { transform: translateX(-100%); color: var(--gold); }
+
+.rv-page .sc-lanes { position: relative; }
+.rv-page .sc-links { position: absolute; left: var(--sc-seat); top: 0; width: calc(100% - var(--sc-seat)); height: 100%; overflow: visible; pointer-events: none; }
+.rv-page .sc-links line, .rv-page .sc-links path { vector-effect: non-scaling-stroke; fill: none; }
+.rv-page .sc-links .grid { stroke: var(--line); stroke-width: 1; }
+/* The stretch of a finished run whose lines its record did not keep. */
+.rv-page .sc-links .gap { fill: var(--faint); opacity: 0.1; stroke: none; }
+.rv-page .sc-links path { stroke-width: 1.2; opacity: 0.55; transition: opacity 0.2s; }
+.rv-page .sc-links path.proved { stroke: var(--ok); }
+.rv-page .sc-links path.dismissed { stroke: var(--faint); stroke-dasharray: 3 3; }
+.rv-page .sc.picking .sc-links path { opacity: 0.12; }
+.rv-page .sc-links path.on { opacity: 1 !important; stroke-width: 2; }
+.rv-page .sc-links .stem line { stroke: var(--tint); stroke-width: 1; opacity: 0.5; }
+
+.rv-page .sc-lane { display: grid; grid-template-columns: var(--sc-seat) minmax(0, 1fr); height: var(--sc-lane); align-items: center; }
+.rv-page .sc-seat { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding-right: 14px; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.rv-page .sc-seat b { font-weight: 400; color: var(--soft); flex: none; }
+.rv-page .sc-seat em { font-style: normal; font-size: 10.5px; color: var(--crit); flex: none; }
+.rv-page .sc-seat span { color: var(--faint); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.rv-page .sc-lane.busy .sc-seat b { color: var(--ink); }
+.rv-page .sc-lane.off .sc-seat b { color: var(--faint); }
+.rv-page .sc.dense .sc-seat { font-size: 10px; }
+.rv-page .sc.dense .sc-seat em { display: none; }
+.rv-page .sc-track { position: relative; height: 100%; border-bottom: 1px solid var(--line); }
+.rv-page .sc-lane:first-of-type .sc-track { border-top: 1px solid var(--line); }
+
+/* A mark is a small target with its shape drawn inside it, so the shape can be tiny and still be pressed. */
+.rv-page .sc-mark { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; z-index: 1; }
+.rv-page .sc-mark::after { content: ""; display: block; box-sizing: border-box; }
+.rv-page .sc-mark.talk::after { width: 2px; height: 8px; background: var(--faint); opacity: 0.7; border-radius: 1px; }
+.rv-page .sc-mark.claim::after { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--brand); background: var(--night); }
+.rv-page .sc-mark.suspect::after { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.rv-page .sc-mark.proved::after { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+.rv-page .sc-mark.dismissed::after { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--faint); background: var(--night); }
+.rv-page .sc-mark.claim, .rv-page .sc-mark.suspect, .rv-page .sc-mark.proved, .rv-page .sc-mark.dismissed { z-index: 2; }
+.rv-page .sc-mark.shown::after, .rv-page .sc-mark:focus-visible::after, .rv-page .sc-mark.on::after { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+.rv-page .sc-mark:focus-visible { outline: none; }
+.rv-page .sc.picking .sc-mark:not(.on) { opacity: 0.35; }
+/* A line that has just been said arrives: only a mark added since the last read is new to the page, so only it plays this. */
+.rv-page .sc-mark::after { animation: sc-in 0.5s ease-out; }
+@keyframes sc-in { from { transform: scale(2.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.rv-page .sc.dense .sc-mark { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+.rv-page .sc.dense .sc-mark.talk::after { height: 5px; }
+.rv-page .sc.dense .sc-mark:not(.talk)::after { width: 6px; height: 6px; }
+
+/* A seat that is answering a line now: a soft light at the edge of its lane where the present is. */
+.rv-page .sc-head { position: absolute; right: -3px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--gold); animation: sc-beat 1.6s ease-in-out infinite; }
+@keyframes sc-beat { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.25); } }
+
+.rv-page .sc-empty, .rv-page .sc-quiet { color: var(--faint); font-size: 14px; line-height: 1.6; margin: 0; }
+.rv-page .sc-empty { padding: 28px 0; }
+.rv-page .sc-partial { margin: 0 0 20px; font-size: 13px; }
+.rv-page .sc-caption { display: flex; gap: 12px; align-items: baseline; margin: 14px 0 0; padding-left: var(--sc-seat); min-height: 3.2em; font-size: 13.5px; line-height: 1.6; color: var(--soft); }
+.rv-page .sc-caption b { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--tint); flex: none; }
+.rv-page .sc-caption i { font-family: var(--mono); font-style: normal; font-size: 11px; color: var(--faint); flex: none; }
+.rv-page .sc-caption span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+.rv-page .sc-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 0 0 22px; }
+.rv-page .sc-counts div { display: grid; gap: 2px; }
+.rv-page .sc-counts .open { grid-column: 1 / -1; }
+.rv-page .sc-counts dd { margin: 0; font-size: 26px; font-weight: 300; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rv-page .sc-counts dt { order: 2; font-size: 12.5px; color: var(--faint); display: flex; align-items: center; gap: 7px; }
+.rv-page .sc-counts dt::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; flex: none; }
+.rv-page .sc-counts .claim dt::before { border: 1.5px solid var(--brand); }
+.rv-page .sc-counts .suspect dt::before { background: var(--gold); }
+.rv-page .sc-counts .proved dt::before { background: var(--ok); }
+.rv-page .sc-counts .dismissed dt::before { border: 1.5px solid var(--faint); }
+.rv-page .sc-counts .open dt::before { display: none; }
+
+.rv-page .sc-suspects { list-style: none; margin: 0; padding: 0; display: grid; max-height: 420px; overflow-y: auto; border-top: 1px solid var(--line); }
+.rv-page .sc-suspect { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rv-page .sc-suspect > i { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; box-sizing: border-box; background: var(--gold); }
+.rv-page .sc-suspect.proved > i { background: var(--ok); }
+.rv-page .sc-suspect.dismissed > i { background: none; border: 1.5px solid var(--faint); }
+.rv-page .sc-suspect > span { display: grid; gap: 2px; min-width: 0; }
+.rv-page .sc-suspect b { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-page .sc-suspect span span { font-size: 13px; line-height: 1.45; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rv-page .sc-suspect small { font-size: 11.5px; color: var(--faint); }
+.rv-page .sc-suspect.dismissed b { color: var(--faint); }
+.rv-page .sc-suspect[aria-pressed="true"] b { color: var(--tint); }
+.rv-page .sc-suspect:focus-visible { outline: 1.5px solid var(--tint); outline-offset: -2px; }
+
+.rv-page .sc-feed { border-top: 1px solid var(--line); padding: 16px 24px 28px; font-family: var(--mono); font-size: 12.5px; line-height: 1.9; color: var(--soft); min-width: 0; }
+.rv-page .sc-feed div { display: grid; grid-template-columns: 62px 96px minmax(0, 1fr); gap: 0 10px; }
+.rv-page .sc-feed i { font-style: normal; color: var(--faint); font-size: 11px; }
+.rv-page .sc-feed b { font-weight: 400; color: var(--tint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-page .sc-feed span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-page .sc-feed .suspect span { color: var(--gold); }
+.rv-page .sc-feed .proved span { color: var(--ok); }
+.rv-page .sc-feed .claim span { color: var(--brand); }
+.rv-page .sc-feed .dismissed span { color: var(--faint); }
+
+@media (max-width: 960px) {
+  .rv-page .sc { --sc-seat: 92px; }
+  .rv-page .sc-main { grid-template-columns: 1fr; }
+  .rv-page .sc-side { border-left: 0; border-top: 1px solid var(--line); }
+  .rv-page .sc-seat span, .rv-page .sc-seat em { display: none; }
+  .rv-page .sc-caption { padding-left: 0; }
+  .rv-page .sc-feed div { grid-template-columns: 48px 76px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-page .sc-head { animation: none; opacity: 0.9; }
+  .rv-page .sc-mark::after { animation: none; }
+  .rv-page .sc-links path { transition: none; }
+}
+
+/* The working page is the bar, the score and the judge's verdict, top to bottom; the finished review opens the same score above its findings. */
+.rv-page .rv.working { grid-template-rows: auto auto auto; align-content: start; }
+.rv-page .rv-verdict { padding: 22px 24px 40px; border-top: 1px solid var(--line); margin: 0; }
+.rv-page .rv-verdict > * { margin: 0; max-width: 860px; }
+.rv-page .rv-replay { border-bottom: 1px solid var(--line); }
+.rv-page .rv-plain { border: 0; padding: 0; background: none; font: inherit; cursor: pointer; }

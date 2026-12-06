@@ -1,0 +1,147 @@
+import type { GoalModeView, GoalRunView, Wire } from "./contracts";
+import { readKey } from "./key";
+
+/**
+ * A review is a client of SharedNet's swarm API and nothing more: it plans a team, starts a run
+ * with a goal it wrote, reads the run, and reads the run's files. Every call goes through this
+ * site's proxy (`/api/swarm`), with the person's own key, so a review belongs to the account whose
+ * key started it, and the same run opens on sharednet.ai/review under that account.
+ */
+export const PROXY = "/api/swarm";
+export const SHAREDNET = "https://sharednet.ai";
+/** The same review on SharedNet, where its Room can be watched live and a fix sent as a pull request. */
+export const onSharedNet = (key: string): string => `${SHAREDNET}/review/${encodeURIComponent(key)}`;
+
+export type Refusal = { status: number; code: string; message: string };
+export type Answer<T> = { ok: true; value: T } | { ok: false; refusal: Refusal };
+export type StartRequest = { goal: string; title: string; request_key: string; output_language: "en"; config: Wire; continue_from?: string };
+
+const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const STATUSES = ["queued", "starting", "working", "passed", "failed", "cancelled"];
+export const ended = (run: Pick<GoalRunView, "status">): boolean => run.status === "passed" || run.status === "failed" || run.status === "cancelled";
+
+function isRun(value: unknown): value is GoalRunView {
+  return record(value) && typeof value.request_key === "string" && STATUSES.includes(String(value.status)) && typeof value.seats === "number" && typeof value.rounds === "number"
+    && (value.room === undefined || typeof value.room === "string")
+    && (value.checks === undefined || (Array.isArray(value.checks) && value.checks.every((check) => record(check) && typeof check.criterion === "string" && typeof check.met === "boolean" && typeof check.missing === "string")))
+    && (value.files === undefined || (Array.isArray(value.files) && value.files.every((file) => record(file) && typeof file.name === "string" && typeof file.bytes === "number")));
+}
+function isView(value: unknown): value is GoalModeView {
+  return record(value) && typeof value.configured === "boolean" && typeof value.invited === "boolean" && record(value.agents)
+    && (value.hosted === undefined || (Array.isArray(value.hosted) && value.hosted.every((kind) => typeof kind === "string")));
+}
+function isPlan(value: unknown): value is { config: Wire } {
+  return record(value) && record(value.config) && Array.isArray(value.config.seats) && value.config.seats.every((seat) => record(seat) && typeof seat.kind === "string" && typeof seat.role === "string" && typeof seat.model === "string") && record(value.config.until);
+}
+
+const UNREACHABLE: Refusal = { status: 0, code: "unreachable", message: "This page could not reach SharedNet. Check your connection and try again." };
+const NO_KEY: Refusal = { status: 401, code: "no_key", message: "Add your SharedNet API key first." };
+
+function headers(extra?: HeadersInit): Headers | null {
+  const key = readKey();
+  if (!key) return null;
+  const all = new Headers(extra);
+  all.set("x-sharednet-key", key);
+  return all;
+}
+
+async function ask<T>(path: string, init: RequestInit | undefined, shape: (value: unknown) => value is T): Promise<Answer<T>> {
+  const sent = headers(init?.headers);
+  if (!sent) return { ok: false, refusal: NO_KEY };
+  try {
+    const response = await fetch(`${PROXY}${path}`, { cache: "no-store", ...init, headers: sent });
+    const body: unknown = await response.json().catch(() => null);
+    if (response.ok && shape(body)) return { ok: true, value: body };
+    const error = record(body) && record(body.error) ? body.error : null;
+    return { ok: false, refusal: { status: response.status, code: typeof error?.code === "string" ? error.code : "unexpected", message: typeof error?.message === "string" ? error.message : "SharedNet gave an answer this page does not understand." } };
+  } catch {
+    return { ok: false, refusal: UNREACHABLE };
+  }
+}
+const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export const readView = () => ask("", undefined, isView);
+export const planTeam = (goal: string, size: number, hosted: boolean) => ask("/plan", post({ goal, size, planner: "default", ...(hosted ? { hosted: true } : {}) }), isPlan);
+export const startRun = (request: StartRequest) => ask("/runs", post(request), isRun);
+export const readRun = (key: string) => ask(`/runs/${encodeURIComponent(key)}`, undefined, isRun);
+export const stopRun = (key: string) => ask(`/runs/${encodeURIComponent(key)}`, { method: "DELETE" }, isRun);
+
+export async function readFile(key: string, name: string): Promise<string | null> {
+  const sent = headers();
+  if (!sent) return null;
+  try {
+    const response = await fetch(`${PROXY}/runs/${encodeURIComponent(key)}/files/${encodeURIComponent(name)}`, { cache: "no-store", headers: sent });
+    return response.ok ? await response.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A run's file saved to the person's disk. A link cannot carry the key, so the page reads the file and hands the browser its bytes. */
+export async function download(key: string, name: string, as = name): Promise<boolean> {
+  const text = await readFile(key, name);
+  if (text === null) return false;
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = as;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+/**
+ * A finished run's record of its Room. The record keeps a Room's first and last lines when there are
+ * too many to keep: `said` is how many the Room had, and `gap` is the stretch of the run whose lines
+ * were left out, when there is one.
+ */
+export type TraceRead = { seconds: number; lines: Array<{ t: number; seat: string; text: string }>; team: Array<{ name: string; role: string }>; said: number; gap: { from: number; to: number } | null };
+const one = (value: string, limit: number): string => [...value.replace(/\s+/g, " ").trim()].slice(0, limit).join("");
+const SEAT_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
+export async function readTrace(key: string): Promise<TraceRead | null> {
+  const sent = headers();
+  if (!sent) return null;
+  try {
+    const response = await fetch(`${PROXY}/runs/${encodeURIComponent(key)}/trace`, { cache: "no-store", headers: sent });
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok || !record(body) || !record(body.trace) || !Array.isArray(body.trace.messages)) return null;
+    const seconds = typeof body.trace.seconds === "number" && Number.isFinite(body.trace.seconds) ? Math.max(0, body.trace.seconds) : 0;
+    const lines = body.trace.messages.filter(record).flatMap((message) => (typeof message.seat === "string" && typeof message.text === "string" ? [{ t: typeof message.t === "number" && Number.isFinite(message.t) ? Math.max(0, message.t) : 0, seat: message.seat, text: one(message.text, 400) }] : []));
+    const team = (Array.isArray(body.team) ? body.team : []).filter(record).flatMap((seat) => (typeof seat.name === "string" && SEAT_NAME.test(seat.name) && typeof seat.role === "string" ? [{ name: seat.name, role: seat.role }] : []));
+    const kept = body.trace.messages.length;
+    const total = record(body.trace.totals) && typeof body.trace.totals.messages === "number" && Number.isFinite(body.trace.totals.messages) ? Math.floor(body.trace.totals.messages) : kept;
+    const said = Math.max(kept, total);
+    // The record cuts from the middle: the lines either side of the cut say when the missing stretch was.
+    const half = lines.length / 2;
+    const gap = said > kept && lines.length === kept && Number.isInteger(half) && half >= 1 && lines[half]!.t > lines[half - 1]!.t ? { from: lines[half - 1]!.t, to: lines[half]!.t } : null;
+    return { seconds, lines, team, said, gap };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A planned team as a review runs it. The plan is the swarm's Auto mode, made for research: it
+ * holds the team to the deep-research standard, whose ledger of sources has no place in a code
+ * review, so that one option is left out. Everything else is the plan's.
+ */
+export function reviewConfig(planned: Wire, until: { after: string; budget: string }): Wire {
+  const { standard: _standard, ...rest } = planned as Wire & { standard?: unknown };
+  void _standard;
+  return { ...rest, until: { after: until.after, budget: until.budget, idle: null, count: null } } as Wire;
+}
+
+/** A fix is small work: three builders and one red seat out of the planned team, for an hour at most. */
+export function fixConfig(planned: Wire): Wire {
+  const builders = planned.seats.filter((seat) => seat.role === "build").slice(0, 3);
+  const red = planned.seats.filter((seat) => seat.role === "red").slice(0, 1);
+  return { ...reviewConfig(planned, { after: "1h", budget: "10M" }), seats: [...builders, ...red] } as Wire;
+}
+
+export const SIZES = [16, 32, 64, 128] as const;
+/** A person's own agents run as containers on one machine, fifty at most. */
+export const sizesFor = (hosted: boolean): readonly number[] => (hosted ? SIZES : SIZES.filter((size) => size <= 50));
+export const BUDGET_FOR: Record<number, string> = { 16: "50M", 32: "100M", 64: "200M", 128: "500M" };
+export const TIME_LIMITS = ["1h", "2h", "4h", "8h"] as const;
