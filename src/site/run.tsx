@@ -14,7 +14,9 @@ import { dollars, tokenCount } from "@/src/swarm/cost-format";
 import { recentOf } from "@/src/swarm/recent";
 
 import { Diff, Proof, Source } from "./code";
+import { Cost, CostRow } from "./cost";
 import { KeyBox, useKey } from "./key-box";
+import { SwarmFloor } from "./swarm-floor";
 import { SwarmScore } from "./swarm-score";
 
 const POLL_MS = 5000;
@@ -174,6 +176,12 @@ function Working({ requestKey, run, onStopped }: Readonly<{ requestKey: string; 
           <p className="rv-note">Agents divide the codebase and raise suspects. The red team tries to make each one fail in a test. Only what fails becomes a finding. You can close this page: the review keeps running, and this address shows it when it is done. Every line the agents say is in the Room, which opens on <a href={onSharedNet(requestKey)} target="_blank" rel="noreferrer">SharedNet</a> when you are signed in there with the same account.</p>
         )}
       </div>
+      {run.status === "working" ? (
+        <div className="rv-working-floor">
+          <SwarmFloor agents={run.seats} tallies={false} />
+          <p className="rv-note" style={{ marginTop: 14 }}>A picture of {run.seats} agents at work, not this review&rsquo;s own lines: those are in its Room.</p>
+        </div>
+      ) : null}
     </main>
   );
 }
@@ -367,6 +375,7 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
                   <span>
                     <span className="top"><span>{finding.id} · {finding.category}</span><span className={`st ${STATUS_CLASS[status]}`}>{STATUS_LABEL[status]}</span></span>
                     <b>{finding.title}</b>
+                    <CostRow cost={finding.cost} />
                     <span className="loc">{finding.file}:{finding.line}</span>
                   </span>
                 </button>
@@ -435,6 +444,7 @@ function Detail({ finding, status, fix, commit, busy, review, onFix, onCopy, onS
         {finding.foundBy ? <span className="mono">found by {finding.foundBy}{finding.provedBy ? `, proved by ${finding.provedBy}` : ""}</span> : null}
       </div>
       <h2>{finding.title}</h2>
+      {finding.cost ? <Cost cost={finding.cost} /> : null}
       <p className="why">{finding.summary}</p>
       {finding.impact ? (
         <dl className="rv-impact" aria-label="Why it matters">

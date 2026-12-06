@@ -9,10 +9,14 @@ export const FINDINGS_FILE = "findings.json";
 export const REPORT_FILE = "report.md";
 export const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 export type Severity = (typeof SEVERITIES)[number];
-export const CATEGORIES = ["security", "correctness", "concurrency", "data-loss", "other"] as const;
+/** `efficiency` is Deep Bug Swarm's own: quiet waste. SharedNet Review reads a category it does not know as `other`, so the same findings open there. */
+export const CATEGORIES = ["security", "correctness", "concurrency", "data-loss", "efficiency", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const FINDING_LIMITS = { findings: 200, title: 160, summary: 1200, impact: 400, path: 300, excerptLines: 30, line: 400, command: 400, output: 6000, patch: 60_000, seat: 40 } as const;
+export const FINDING_LIMITS = { findings: 200, title: 160, summary: 1200, impact: 400, cost: 200, basis: 300, path: 300, excerptLines: 30, line: 400, command: 400, output: 6000, patch: 60_000, seat: 40 } as const;
+
+export const COST_KINDS = ["money", "users", "time", "exposure", "data"] as const;
+export type CostKind = (typeof COST_KINDS)[number];
 
 export type Finding = {
   id: string;
@@ -27,6 +31,12 @@ export type Finding = {
    * leads to, and what it means in this project. Null in a review made before the swarm was asked for it.
    */
   impact: { usually: string; here: string } | null;
+  /**
+   * What leaving the bug unfixed costs, in one sentence with a number in it: money, the share of
+   * users who hit it, time or work wasted, records exposed, data lost. `basis` says where the number
+   * comes from. An estimate, and shown as one. Null in a review whose swarm was not asked for it.
+   */
+  cost: { kind: CostKind; line: string; basis: string | null } | null;
   excerpt: { start: number; lines: string[] };
   proof: { command: string; output: string; patch: string };
   foundBy: string | null;
@@ -78,6 +88,10 @@ function finding(value: unknown, index: number): Finding | string {
   const usually = record(value.impact) ? clean(value.impact.usually, FINDING_LIMITS.impact, true)?.replace(/\s+/g, " ").trim() : null;
   const here = record(value.impact) ? clean(value.impact.here, FINDING_LIMITS.impact, true)?.replace(/\s+/g, " ").trim() : null;
   const impact = usually && here ? { usually, here } : null;
+  // Deep Bug Swarm asks for it; a review without it is still a review.
+  const costLine = record(value.cost) ? clean(value.cost.line, FINDING_LIMITS.cost, true)?.replace(/\s+/g, " ").trim() : null;
+  const basis = record(value.cost) ? clean(value.cost.basis, FINDING_LIMITS.basis, true)?.replace(/\s+/g, " ").trim() || null : null;
+  const cost = record(value.cost) && costLine ? { kind: COST_KINDS.find((item) => item === (value.cost as Record<string, unknown>).kind) ?? "users", line: costLine, basis } : null;
   if (!record(value.excerpt) || !Array.isArray(value.excerpt.lines) || !value.excerpt.lines.length) return `${id}: excerpt must quote the code`;
   const start = count(value.excerpt.start);
   if (!start) return `${id}: excerpt.start must be a line number`;
@@ -89,7 +103,7 @@ function finding(value: unknown, index: number): Finding | string {
   const patch = clean(value.proof.patch, FINDING_LIMITS.patch)?.trimEnd();
   if (!command || !output || !patch) return `${id}: proof needs a command, its failing output and the patch that adds the test`;
   const seat = (name: unknown) => clean(name, FINDING_LIMITS.seat, true)?.trim() || null;
-  return { id, severity, category, title, file, line, summary, impact, excerpt: { start, lines: lines as string[] }, proof: { command, output, patch }, foundBy: seat(value.found_by), provedBy: seat(value.proved_by) };
+  return { id, severity, category, title, file, line, summary, impact, cost, excerpt: { start, lines: lines as string[] }, proof: { command, output, patch }, foundBy: seat(value.found_by), provedBy: seat(value.proved_by) };
 }
 
 const RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };

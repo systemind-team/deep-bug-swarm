@@ -3,6 +3,7 @@ import { Bar } from "@/src/site/bar";
 import { ExampleFinding } from "@/src/site/example";
 import { HeroFlock } from "@/src/site/hero-flock";
 import { Start } from "@/src/site/start";
+import { SwarmFloor } from "@/src/site/swarm-floor";
 
 /**
  * One promise: a swarm finds the hard, real bugs in a whole repository, proves each one with a
@@ -50,11 +51,20 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="dbs-section" id="swarm">
+          <div className="dbs-wrap">
+            <p className="dbs-eyebrow">The swarm at work</p>
+            <h2>128 agents on one repository, and they talk.</h2>
+            <p className="sub">Some read one module line by line, some run the code, some poke at it from the outside. A suspicion is said out loud in <span className="dbs-gold">gold</span>, the red team runs a test for it, and a test that fails comes back in <span className="dbs-red">red</span>: a proved bug.</p>
+            <SwarmFloor />
+          </div>
+        </section>
+
         <section className="dbs-section" id="example">
           <div className="dbs-wrap">
             <p className="dbs-eyebrow">What you get</p>
-            <h2>Every finding comes with the test that fails.</h2>
-            <p className="sub">The file and line, the code, why it matters in plain words, the command that runs the proof and its failing output. Then a fix that passes it.</p>
+            <h2>Every finding comes with the test that fails, and what it costs to leave it.</h2>
+            <p className="sub">One sentence with one figure says what the bug costs while nobody fixes it: money, users who drop out, seconds wasted, records exposed. Then the file and line, the proof and its failing output, and a fix that passes it. The quiet ones count too: code that fails nothing and wastes something on every request.</p>
             <ExampleFinding />
           </div>
         </section>

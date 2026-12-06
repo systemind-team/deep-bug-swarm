@@ -1,6 +1,7 @@
 import type { Finding } from "@/src/review/findings";
 
 import { Diff, Proof, Source } from "./code";
+import { Cost, CostRow } from "./cost";
 
 /**
  * What every finding looks like, drawn by the same parts a review's page uses. The finding is
@@ -8,44 +9,65 @@ import { Diff, Proof, Source } from "./code";
  * anyone's repository.
  */
 const EXAMPLE: Finding = {
-  id: "F-01",
-  severity: "high",
-  category: "concurrency",
-  title: "Two concurrent withdrawals both pass the balance check",
-  file: "src/services/wallet.ts",
-  line: 112,
-  summary: "The balance is read, checked, then written back as a new total. Requests that arrive together all read the same balance and all pass.",
+  id: "F-03",
+  severity: "medium",
+  category: "efficiency",
+  title: "The dashboard loads each invoice's customer with a query of its own",
+  file: "src/pages/dashboard.ts",
+  line: 44,
+  summary: "The page reads the account's invoices, then asks the database for the customer of each one inside the loop. Nothing fails: the page only takes one more query for every invoice the account has.",
   impact: {
-    usually: "When two requests can both pass the same check before either writes, a limit that looks enforced is not, and the damage grows with traffic.",
-    here: "A customer who sends several withdrawals at once can take out more money than the wallet holds, and the ledger then shows a negative balance nobody approved.",
+    usually: "Work that grows with the data makes a page slower every month, and nothing reports it: it never fails, it only takes longer until people stop waiting.",
+    here: "Accounts with a few hundred invoices already wait seconds for their dashboard, and the largest customers wait longest.",
+  },
+  cost: {
+    kind: "time",
+    line: "Every dashboard visit waits 4 seconds for queries it does not need.",
+    basis: "Measured in the proof: an account with 200 invoices took 201 queries and 4.1 s; the page needs 2 queries.",
   },
   excerpt: {
-    start: 108,
+    start: 41,
     lines: [
-      "export async function withdraw(walletId: string, amount: Money) {",
-      "  return db.transaction(async () => {",
-      "    const wallet = await db.wallets.findById(walletId);",
-      "    if (wallet.balance.lt(amount)) throw new InsufficientFunds();",
-      "    await db.wallets.update(walletId, { balance: wallet.balance.minus(amount) });",
-      "    await db.ledger.insert({ walletId, amount: amount.neg() });",
-      "  });",
+      "export async function dashboard(accountId: string) {",
+      "  const invoices = await db.invoices.where({ accountId });",
+      "  for (const invoice of invoices) {",
+      "    invoice.customer = await db.customers.findById(invoice.customerId);",
+      "  }",
+      "  return render(invoices);",
       "}",
     ],
   },
   proof: {
-    command: "pnpm vitest run test/wallet.race.test.ts",
-    output: "FAIL  test/wallet.race.test.ts > 50 parallel withdrawals of 10.00 from a wallet holding 50.00\nAssertionError: expected 50 to be 5\n  - Expected  5\n  + Received  50\n balance after: -450.00",
-    patch: "diff --git a/test/wallet.race.test.ts b/test/wallet.race.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/wallet.race.test.ts\n@@ -0,0 +1,12 @@\n+import { expect, it } from \"vitest\";\n+import { withdraw } from \"../src/services/wallet\";\n+import { walletWith } from \"./fixtures\";\n+\n+it(\"50 parallel withdrawals of 10.00 from a wallet holding 50.00\", async () => {\n+  const wallet = await walletWith(\"50.00\");\n+  const tries = Array.from({ length: 50 }, () => withdraw(wallet.id, money(\"10.00\")));\n+  const done = await Promise.allSettled(tries);\n+  const passed = done.filter((result) => result.status === \"fulfilled\").length;\n+  expect(passed).toBe(5);\n+});",
+    command: "pnpm vitest run test/dashboard.queries.test.ts",
+    output: "FAIL  test/dashboard.queries.test.ts > a dashboard of 200 invoices takes a constant number of queries\nAssertionError: expected 201 to be less than or equal to 2\n  queries: 201   time: 4.1 s",
+    patch: "diff --git a/test/dashboard.queries.test.ts b/test/dashboard.queries.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/test/dashboard.queries.test.ts\n@@ -0,0 +1,11 @@\n+import { expect, it } from \"vitest\";\n+import { dashboard } from \"../src/pages/dashboard\";\n+import { accountWith, countQueries } from \"./fixtures\";\n+\n+it(\"a dashboard of 200 invoices takes a constant number of queries\", async () => {\n+  const account = await accountWith({ invoices: 200 });\n+  const queries = await countQueries(() => dashboard(account.id));\n+  expect(queries).toBeLessThanOrEqual(2);\n+});",
   },
-  foundBy: "codex-3",
-  provedBy: "codex-14",
+  foundBy: "codex-41",
+  provedBy: "codex-7",
 };
 
-const OTHERS = [
-  { id: "F-02", severity: "high", category: "security", title: "Export endpoint returns other tenants' invoices", loc: "src/api/export.ts:41" },
-  { id: "F-03", severity: "medium", category: "data-loss", title: "Retry after a timeout writes the import twice", loc: "src/jobs/import.ts:207" },
-  { id: "F-04", severity: "low", category: "correctness", title: "Monthly total drops the last day for users west of UTC", loc: "src/reports/month.ts:58" },
+/** The other rows of the example's list: each with the one sentence of what it costs. */
+const BEFORE = [
+  { id: "F-01", severity: "high", category: "security", title: "Export endpoint returns other tenants' invoices", cost: "Any signed-in customer can download all 12,400 invoices of every other company.", loc: "src/api/export.ts:41", status: "Open" },
+  { id: "F-02", severity: "high", category: "concurrency", title: "Two concurrent withdrawals both pass the balance check", cost: "One burst of requests lets a customer withdraw 10 times what their wallet holds.", loc: "src/services/wallet.ts:112", status: "Fix ready" },
 ] as const;
+const AFTER = [
+  { id: "F-04", severity: "low", category: "data-loss", title: "A retry after a timeout writes the import twice", cost: "About 1 in 30 imports is stored twice, and nothing reports it.", loc: "src/jobs/import.ts:207", status: "Open" },
+] as const;
+
+function Row({ id, severity, category, title, cost, loc, status }: Readonly<{ id: string; severity: string; category: string; title: string; cost: string; loc: string; status: string }>) {
+  return (
+    <div className="rv-item" role="listitem">
+      <i className={`sev-${severity}`} />
+      <span>
+        <span className="top"><span>{id} · {category}</span><span className={`st ${status === "Open" ? "open" : "ready"}`}>{status}</span></span>
+        <b>{title}</b>
+        <CostRow cost={{ kind: "users", line: cost, basis: null }} />
+        <span className="loc">{loc}</span>
+      </span>
+    </div>
+  );
+}
 
 export function ExampleFinding() {
   const finding = EXAMPLE;
@@ -57,34 +79,28 @@ export function ExampleFinding() {
       </div>
       <div className="rv-main">
         <div className="rv-list" role="list">
+          {BEFORE.map((row) => <Row key={row.id} {...row} />)}
           <div className="rv-item" role="listitem" aria-current="true">
             <i className={`sev-${finding.severity}`} />
             <span>
-              <span className="top"><span>{finding.id} · {finding.category}</span><span className="st ready">Fix ready</span></span>
+              <span className="top"><span>{finding.id} · {finding.category}</span><span className="st open">Open</span></span>
               <b>{finding.title}</b>
+              <CostRow cost={finding.cost} />
               <span className="loc">{finding.file}:{finding.line}</span>
             </span>
           </div>
-          {OTHERS.map((other) => (
-            <div key={other.id} className="rv-item" role="listitem">
-              <i className={`sev-${other.severity}`} />
-              <span>
-                <span className="top"><span>{other.id} · {other.category}</span><span className="st open">Open</span></span>
-                <b>{other.title}</b>
-                <span className="loc">{other.loc}</span>
-              </span>
-            </div>
-          ))}
+          {AFTER.map((row) => <Row key={row.id} {...row} />)}
         </div>
         <div className="rv-detail">
           <div className="meta">
-            <span className="sevtag"><i className={`sev-${finding.severity}`} />High</span>
+            <span className="sevtag"><i className={`sev-${finding.severity}`} />Medium</span>
             <span>{finding.category}</span>
             <span className="mono">{finding.id}</span>
             <span className="pill">Proved by a failing test</span>
             <span className="mono">found by {finding.foundBy}, proved by {finding.provedBy}</span>
           </div>
           <h2>{finding.title}</h2>
+          {finding.cost ? <Cost cost={finding.cost} /> : null}
           <p className="why">{finding.summary}</p>
           {finding.impact ? (
             <dl className="rv-impact" aria-label="Why it matters">

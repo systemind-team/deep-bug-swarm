@@ -9,13 +9,14 @@ import { parseRepo, repoSlug, repoUrl, type ReviewRepo } from "./repo";
  * suspects; the red team's work is to make each suspect fail in a test, and only what failed is
  * a finding. That is what separates a Review from a model's list of things that look wrong.
  */
-export const FOCUS = ["security", "correctness", "concurrency", "data-loss"] as const;
+export const FOCUS = ["security", "correctness", "concurrency", "data-loss", "efficiency"] as const;
 export type Focus = (typeof FOCUS)[number];
 const FOCUS_TEXT: Record<Focus, string> = {
   security: "security (who can read, change or run what they must not: missing checks of who is asking, injection, secrets, unsafe parsing, paths)",
   correctness: "correctness (wrong results: edge cases, off-by-one, units, rounding, error paths that swallow or mislabel a failure)",
   concurrency: "concurrency (races, check-then-act, retries that repeat an effect, locks and transactions that do not cover what they should)",
   "data-loss": "data loss (deletes, migrations, overwrites, truncation, writes that are not atomic)",
+  efficiency: "quiet waste (nothing fails and nobody notices: the same work done many times over, a query or a remote call inside a loop, a cache that never hits, memory, storage or a queue that only grows, a retry that multiplies load, a check that is silently skipped)",
 };
 
 export const FIX_PATCH_FILE = "fix.patch";
@@ -46,6 +47,11 @@ const EXAMPLE = {
       impact: {
         usually: "When two requests can both pass the same check before either writes, a limit that looks enforced is not, and the damage grows with traffic.",
         here: "A customer who sends several withdrawals at once can take out more money than the wallet holds, and the ledger then shows a negative balance nobody approved.",
+      },
+      cost: {
+        kind: "money",
+        line: "One burst of requests lets a customer withdraw 10 times what their wallet holds.",
+        basis: "Measured in the proof: 50 parallel withdrawals of 10.00 against a balance of 50.00 all succeeded, 450.00 overdrawn.",
       },
       excerpt: { start: 110, lines: ["const wallet = await db.wallets.findById(walletId);", "if (wallet.balance.lt(amount)) throw new InsufficientFunds();", "await db.wallets.update(walletId, { balance: wallet.balance.minus(amount) });"] },
       proof: { command: "pnpm vitest run test/wallet.race.test.ts", output: "FAIL  50 parallel withdrawals of 10.00 from a wallet holding 50.00\n  expected 5 to succeed, 50 succeeded", patch: "diff --git a/test/wallet.race.test.ts b/test/wallet.race.test.ts\nnew file mode 100644\n…" },
@@ -92,6 +98,7 @@ export function reviewGoal(input: { repo: ReviewRepo; focus?: readonly Focus[] }
     `- Clone the repository into \`${CLONE_FOLDER}/\` in the workspace (\`git clone ${url} ${CLONE_FOLDER}\`,${checkout || " on its default branch"}). One seat does this and says so in the Room; nobody clones a second copy. Write the full commit SHA in the Room: every file and line reported is at that commit. Install the dependencies so the repository's own tests run.`,
     "- Nobody leads. Each builder says in the Room which directories or modules it takes, so that together the builders read the whole codebase and not only the files that look interesting. When you finish an area, say so and take one nobody has. Read the code itself: its entry points, what it trusts from outside, what it writes and deletes.",
     "- A builder that suspects a bug says so in the Room in one line: file, line, what goes wrong, and the input or timing that makes it go wrong. Append the same line to `suspects.md` in the workspace.",
+    "- Quiet waste is proved like any other bug: its test states a size of input and asserts the count or the bound that the code should keep (queries, calls, bytes, seconds), and fails because the code does not keep it. Write the measured figure in the failing output.",
     "- The red team takes each suspect and tries to make it fail: a test, in the repository's own test setup, that fails because of the bug (a small script where the repository has no tests). A suspect is proved only when that test was really run and its failing output copied. A suspect nobody can make fail is dismissed, with one line in `suspects.md` saying why. A builder may prove another builder's suspect, never its own.",
     ...ROOM_WORDS,
     `- Only proved bugs go into \`deliverables/${FINDINGS_FILE}\`. These are not findings: style, naming, formatting, missing comments or types, an old dependency with no shown effect, a worry with no input that fails.`,
@@ -115,11 +122,12 @@ export function reviewGoal(input: { repo: ReviewRepo; focus?: readonly Focus[] }
     "",
     `- \`id\` is F-01, F-02, … worst first. \`category\` is one of ${CATEGORIES.join(", ")}. \`file\` is the path inside the repository and \`line\` the line of the defect.`,
     "- `impact` says why this bug matters, to a reader who has not read the code and may not be an engineer. Two plain sentences, no identifiers, no file names, no jargon, and not the summary again. `usually`: what a bug of this kind leads to in any software. `here`: what it means in this project: who runs into it, what they see or lose, and how likely that is in real use. Say what you know from the code; do not inflate it.",
+    "- `cost` is the most direct price of leaving this bug unfixed, for a reader who will decide in ten seconds whether to fix it. `line`: one sentence, at most 160 characters, plain words, no identifiers, with exactly one figure in it that the reader can feel: money lost or spent per month, the share of users or requests that hit it, seconds or queries wasted on each request, how many records an outsider can read, how much data is gone. `kind` is one of money, users, time, exposure, data. `basis`: one sentence on where the figure comes from: measured in a run you made (say what you ran), counted in the code, or assumed (say the assumption). Prefer a figure you measured or counted. Never invent this project's traffic, revenue or number of users: where the figure depends on something you cannot know, give it per unit (per request, per 1,000 users, per run of the job) so the reader multiplies by their own. Do not inflate it; a small true figure is worth more than a large guessed one.",
     "- `excerpt.lines` are the source lines around the defect, copied exactly, starting at line `excerpt.start`; at most 30.",
     "- `proof.patch` is a unified diff (`git diff`) that adds the failing test and nothing else; `proof.command` runs it from the repository's root; `proof.output` is the part of the failing output that shows the bug, at most 40 lines.",
     "- `suspected` counts every suspect raised and `dismissed` every one dismissed. With no proved bug, `findings` is an empty list.",
     "",
-    `\`deliverables/${REPORT_FILE}\`: which parts of the repository were read and by how many seats, which were not read, and the counts of suspected, proved and dismissed. Then a section "Why each finding matters", worst first: for each finding one line with its id, severity, title, file and line, and under it the two sentences of its \`impact\`, word for word as in \`${FINDINGS_FILE}\`, so that someone who reads only the report understands what each bug costs.`,
+    `\`deliverables/${REPORT_FILE}\`: which parts of the repository were read and by how many seats, which were not read, and the counts of suspected, proved and dismissed. Then a section "Why each finding matters", worst first: for each finding one line with its id, severity, title, file and line, and under it its \`cost\` sentence and the two sentences of its \`impact\`, word for word as in \`${FINDINGS_FILE}\`, so that someone who reads only the report understands what each bug costs.`,
     "",
     "## Verification",
     "",
@@ -128,6 +136,7 @@ export function reviewGoal(input: { repo: ReviewRepo; focus?: readonly Focus[] }
     "- [ ] every finding has a proof: a patch that adds a test, the command that runs it, and failing output that shows the bug",
     "- [ ] no finding is about style, naming, formatting, comments, types alone or the age of a dependency",
     "- [ ] every finding has an `impact` of two plain sentences: what such a bug usually leads to, and what it means in this project and for whom",
+    "- [ ] every finding has a `cost`: one plain sentence with one figure in it, and a `basis` that says whether that figure was measured, counted or assumed",
     `- [ ] \`${REPORT_FILE}\` says which parts of the repository were read and which were not, gives the counts of suspected, proved and dismissed, and lists every finding with the two sentences of its impact`,
     "",
   ].join("\n");
@@ -149,7 +158,7 @@ export function reviewedRepo(goal: string): ReviewRepo | null {
 /** One line of a finding's text as a goal may quote it: its own line, no Markdown that could open a block. */
 const quoted = (text: string, limit: number): string => [...text.replace(/\s+/g, " ").replace(/[`#>]/g, "'").trim()].slice(0, limit).join("");
 
-export function fixGoal(input: { repo: Pick<ReviewRepo, "owner" | "name">; commit: string; finding: Pick<Finding, "id" | "title" | "file" | "line" | "summary"> & Partial<Pick<Finding, "impact">> }): string {
+export function fixGoal(input: { repo: Pick<ReviewRepo, "owner" | "name">; commit: string; finding: Pick<Finding, "id" | "title" | "file" | "line" | "summary"> & Partial<Pick<Finding, "impact" | "cost">> }): string {
   const { repo, commit, finding } = input;
   const url = repoUrl(repo);
   const branch = `fix/${finding.id}`;
@@ -164,6 +173,7 @@ export function fixGoal(input: { repo: Pick<ReviewRepo, "owner" | "name">; commi
     ">",
     `> ${quoted(finding.summary, 1200)}`,
     ...(finding.impact ? [">", `> Why it matters: ${quoted(finding.impact.here, 400)}`] : []),
+    ...(finding.cost ? [">", `> Left unfixed: ${quoted(finding.cost.line, 200)}`] : []),
     "",
     "## How to work",
     "",

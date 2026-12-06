@@ -12,7 +12,7 @@ import { recentReviews, rememberReview, type Recent } from "@/src/swarm/recent";
 
 import { KeyBox, useKey } from "./key-box";
 
-const FOCUS_LABEL: Record<Focus, string> = { security: "Security", correctness: "Correctness", concurrency: "Concurrency", "data-loss": "Data loss" };
+const FOCUS_LABEL: Record<Focus, string> = { security: "Security", correctness: "Correctness", concurrency: "Concurrency", "data-loss": "Data loss", efficiency: "Quiet waste" };
 
 /** Whether GitHub has a public repository by this name. Null when GitHub did not say (offline, rate limit): then the swarm finds out. */
 async function onGitHub(owner: string, name: string): Promise<boolean | null> {

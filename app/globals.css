@@ -198,6 +198,15 @@
   .rv-page .steps span.now::before, .rv-wait::before { animation: none; }
 }
 
+/* What a bug costs if nobody fixes it: one sentence, its figure in gold, and where the figure came from. */
+.rv-page .rv-cost { margin: 18px 0 4px; max-width: 40em; }
+.rv-page .rv-cost .k { display: block; font: 12px var(--mono); color: var(--gold); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 7px; }
+.rv-page .rv-cost p { font-size: clamp(19px, 1.7vw, 23px); line-height: 1.32; letter-spacing: -0.015em; color: var(--ink); }
+.rv-page .rv-cost b { color: var(--gold); font-weight: 500; white-space: nowrap; }
+.rv-page .rv-cost small { display: block; margin-top: 8px; font-size: 13px; color: var(--faint); }
+.rv-page .rv-item .cost { display: block; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--soft); }
+.rv-page .rv-item .cost em { font-style: normal; color: var(--gold); white-space: nowrap; }
+
 /* ───────── Deep Bug Swarm: the page around the product ───────── */
 html, body { margin: 0; background: #040a15; }
 .rv-page ::selection { background: rgba(111, 176, 230, 0.35); }
@@ -240,6 +249,15 @@ html, body { margin: 0; background: #040a15; }
 .dbs-steps .n { font: 12.5px var(--mono); color: var(--gold); }
 .dbs-steps h3 { font-size: 24px; font-weight: 400; margin: 10px 0 12px; letter-spacing: -0.02em; }
 .dbs-steps p { color: var(--soft); font-size: 15.5px; line-height: 1.6; }
+
+.dbs-floor { margin-top: 44px; }
+.dbs-floor canvas { display: block; width: 100%; image-rendering: pixelated; }
+.dbs-floor-tally { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 22px !important; padding-top: 16px; border-top: 1px solid var(--line); font: 13px var(--mono); color: var(--faint); }
+.dbs-floor-tally b { color: var(--ink); font-weight: 400; font-variant-numeric: tabular-nums; display: inline-block; min-width: 2ch; text-align: right; }
+.dbs-floor-tally .g b { color: var(--gold); } .dbs-floor-tally .r b { color: var(--crit); }
+.dbs-gold { color: var(--gold); } .dbs-red { color: var(--crit); }
+.rv-page .rv-working-floor { padding: 6px 24px 30px; border-top: 1px solid var(--line); }
+.rv-page .rv-working-floor .dbs-floor { margin-top: 18px; max-width: 1180px; }
 
 .dbs-example { margin-top: 44px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: rgba(8, 19, 37, 0.5); }
 .dbs-example .rv-bar { padding: 14px 20px; }
