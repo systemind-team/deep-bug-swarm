@@ -9,7 +9,7 @@ export const FINDINGS_FILE = "findings.json";
 export const REPORT_FILE = "report.md";
 export const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 export type Severity = (typeof SEVERITIES)[number];
-/** `efficiency` is Deep Bug Swarm's own: quiet waste. SharedNet Review reads a category it does not know as `other`, so the same findings open there. */
+/** `efficiency` is quiet waste: nothing fails, and something is spent that need not be. A category this list does not have is read as `other`. */
 export const CATEGORIES = ["security", "correctness", "concurrency", "data-loss", "efficiency", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -88,7 +88,7 @@ function finding(value: unknown, index: number): Finding | string {
   const usually = record(value.impact) ? clean(value.impact.usually, FINDING_LIMITS.impact, true)?.replace(/\s+/g, " ").trim() : null;
   const here = record(value.impact) ? clean(value.impact.here, FINDING_LIMITS.impact, true)?.replace(/\s+/g, " ").trim() : null;
   const impact = usually && here ? { usually, here } : null;
-  // Deep Bug Swarm asks for it; a review without it is still a review.
+  // Asked for since 2026-12-06; a review from before has none and is still a review.
   const costLine = record(value.cost) ? clean(value.cost.line, FINDING_LIMITS.cost, true)?.replace(/\s+/g, " ").trim() : null;
   const basis = record(value.cost) ? clean(value.cost.basis, FINDING_LIMITS.basis, true)?.replace(/\s+/g, " ").trim() || null : null;
   const cost = record(value.cost) && costLine ? { kind: COST_KINDS.find((item) => item === (value.cost as Record<string, unknown>).kind) ?? "users", line: costLine, basis } : null;
