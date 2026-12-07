@@ -23,8 +23,8 @@ export default function Home() {
           <HeroFlock />
           <div className="dbs-hero-copy">
             <div className="dbs-wrap">
-              <h1>Find the bugs nobody is looking for.</h1>
-              <p className="lede">Paste a repository. A swarm of agents reads all of it and hands you a bug report where every bug is proved by a test that fails, each with a fix one click away.</p>
+              <h1>A swarm of agents hunting for the worst hidden bugs.</h1>
+              <p className="lede">Paste a repository. They read all of it and hand you a bug report where every bug is proved by a test that fails, each with a fix one click away.</p>
               <Start />
             </div>
           </div>
