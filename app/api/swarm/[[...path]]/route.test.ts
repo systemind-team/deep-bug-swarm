@@ -78,7 +78,12 @@ describe("the swarm proxy", () => {
     const answer = await GET(request(`/api/swarm/runs/${RUN}`, { headers: { cookie: "dbs_at=old; dbs_rt=ref" } }), context(["runs", RUN]));
     expect(answer.status).toBe(401);
     expect((await answer.json()).error.code).toBe("session_expired");
-    expect(answer.headers.getSetCookie().every((value) => value.includes("Max-Age=0"))).toBe(true);
+    // By name: `every` over no cookies at all would also be true.
+    const cleared = answer.headers.getSetCookie();
+    for (const name of ["dbs_at", "dbs_rt", "dbs_in"]) {
+      expect(cleared.filter((value) => value.startsWith(`${name}=`) && value.includes("Max-Age=0"))).toHaveLength(1);
+    }
+    expect(cleared).toHaveLength(3);
   });
 
   it("refuses a signed-in call that changes something from another site's page", async () => {
