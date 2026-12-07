@@ -41,7 +41,8 @@
   --shadow: rgba(11, 27, 51, 0.16);
   --panel: rgba(255, 255, 255, 0.78);
   --select: rgba(31, 111, 191, 0.22);
-  --hero: radial-gradient(70% 60% at 50% 0%, #e4edf8 0%, transparent 72%), linear-gradient(180deg, #eef3f9 0%, var(--night) 78%);
+  /* By day the first screen is the page's own colour, bar included: nothing at the top is tinted apart. */
+  --hero: var(--night);
   --sans: "Albert Sans Variable", "Albert Sans", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --serif: "Libre Baskerville", Baskerville, "Iowan Old Style", Georgia, "Songti SC", "Noto Serif CJK SC", serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;

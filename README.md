@@ -7,7 +7,7 @@
 
 <h1 align="center">Deep Bug Swarm</h1>
 
-<p align="center"><b>Find the bugs nobody is looking for.</b></p>
+<p align="center"><b>A swarm of agents hunting for the worst hidden bugs.</b></p>
 
 <p align="center">
   Paste a repository. A swarm of agents reads all of it and hands you a bug report<br>
