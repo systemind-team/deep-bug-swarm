@@ -57,3 +57,9 @@ pnpm build
 The review goals and parsers in `src/review/`, the swarm score in `src/site/swarm-score.tsx` and the flock in `src/site/flock.ts` are taken from SharedNet's Review (`app/review`, `src/review`, `src/home/flock.ts`). They are kept as close to the originals as possible, so that a change on one side can be copied to the other.
 
 The site is marked `noindex` until it launches.
+
+## Licence
+
+The source is open to read, run and change for any noncommercial purpose, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use needs a licence from Systemind: see [COMMERCIAL.md](COMMERCIAL.md).
+
+Required Notice: Copyright (c) 2026 Systemind (https://sharednet.ai)

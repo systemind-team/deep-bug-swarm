@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "A swarm of agents reads your whole repository, proves each bug with a failing test, and fixes them one at a time. Runs on SharedNet.",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "packageManager": "pnpm@11.19.0",
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
