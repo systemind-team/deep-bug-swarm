@@ -9,6 +9,7 @@ import { parseRepo, repoSlug } from "@/src/review/repo";
 import { count, DEFAULT_TIER, TIERS, tierOf } from "@/src/review/tiers";
 import { planFor, reviewConfig, SHAREDNET, startRun, type Refusal } from "@/src/swarm/api";
 import { recentReviews, rememberReview, type Recent } from "@/src/swarm/recent";
+import { sent, takeRefusal } from "@/src/swarm/starting";
 
 import { REPOSITORY } from "./links";
 import { SignedIn, SignIn, useWho } from "./sign-in";
@@ -29,7 +30,7 @@ function readPending(): Pending | null {
     return null;
   }
 }
-function keepPending(value: Pending | null): void {
+export function keepPending(value: Pending | null): void {
   try {
     if (value) window.sessionStorage.setItem(PENDING, JSON.stringify(value));
     else window.sessionStorage.removeItem(PENDING);
@@ -59,8 +60,9 @@ function explain(refusal: Refusal): React.ReactNode {
 /**
  * The start of a review: a repository and a size. The page writes the review's goal
  * (`src/review/goal.ts`), has SharedNet plan the team of that size, starts the run as the person,
- * and opens the review's page. A person who is not signed in is asked to after they press the
- * button, and the review they asked for starts when they come back.
+ * and opens the review's page as soon as the team is planned, before the start is answered. A
+ * person who is not signed in is asked to after they press the button, and the review they asked
+ * for starts when they come back.
  */
 export function Start() {
   const router = useRouter();
@@ -89,10 +91,13 @@ export function Start() {
         if (plan.refusal.status === 401) return setAsking(true);
         return setNote(explain(plan.refusal));
       }
+      // A team was planned, so this account may run one: the start is sent and the review's page
+      // opens without waiting for the answer. That page takes it (`src/swarm/starting.ts`) and
+      // brings the person back here with the reason if the start is refused after all. What was
+      // asked stays kept until then, so the form is as they left it.
       const requestKey = crypto.randomUUID();
-      const run = await startRun({ goal, title: reviewTitle(repo), request_key: requestKey, output_language: "en", config: reviewConfig(plan.value.config, { after: size.after, budget: size.budget }) });
-      if (!run.ok) return setNote(explain(run.refusal));
-      keepPending(null);
+      keepPending(asked);
+      sent(requestKey, startRun({ goal, title: reviewTitle(repo), request_key: requestKey, output_language: "en", config: reviewConfig(plan.value.config, { after: size.after, budget: size.budget }) }));
       rememberReview({ key: requestKey, repo: repoSlug(repo), hosted: plan.value.hosted, size: size.agents, at: new Date().toISOString() });
       router.push(`/r/${requestKey}`);
     } finally {
@@ -107,6 +112,9 @@ export function Start() {
     if (asked && parseRepo(asked)) setText(asked);
     const signin = query.get("signin");
     if (signin) setNote(signin === "declined" ? "You did not allow Deep Bug Swarm on SharedNet, so nothing was started." : "Signing in with SharedNet did not finish. Try once more.");
+    // Back from a review's page whose start was refused: say why.
+    const refusal = takeRefusal();
+    if (refusal) setNote(explain(refusal));
     const held = readPending();
     if (held) {
       setText(held.repo);

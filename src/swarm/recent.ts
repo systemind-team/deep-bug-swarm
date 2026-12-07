@@ -28,3 +28,12 @@ export function rememberReview(entry: Recent): void {
 }
 
 export const recentOf = (key: string): Recent | null => recentReviews().find((item) => item.key === key) ?? null;
+
+/** Takes back a review that was listed when its start was sent and then refused. */
+export function forgetReview(key: string): void {
+  try {
+    window.localStorage.setItem(STORE, JSON.stringify(recentReviews().filter((item) => item.key !== key)));
+  } catch {
+    // Nothing was kept, so there is nothing to take back.
+  }
+}

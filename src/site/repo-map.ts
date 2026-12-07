@@ -13,7 +13,12 @@
  * It is an illustration, not a reading of any run: files, lines and bugs come from a seeded
  * generator, at the rates a real review shows (about one suspect in three is proved). In a real
  * review, fixes are started one at a time by the person; here they follow on their own so the
- * whole path is on one screen. Framework-free: a mount takes a canvas and gives back `destroy`,
+ * whole path is on one screen.
+ *
+ * The moment a test fails is given weight the way a game gives a hit weight: the line is drawn for
+ * one beat as a solid bar of the failing colour (an impact frame), and the whole picture holds
+ * still for a moment (a hitstop) before the work goes on. At most one such beat in a while, so a
+ * large swarm does not stutter. Framework-free: a mount takes a canvas and gives back `destroy`,
  * which undoes everything it did.
  */
 
@@ -32,6 +37,11 @@ export type RepoMap = { destroy(): void };
 
 /** The margin inside the picture. */
 const PAD = 16;
+/** A failing test holds the picture this long (seconds), the first part of it as the impact frame. */
+const HIT_HOLD = 0.11;
+const HIT_FLASH = 0.05;
+/** The shortest time between two holds, on the picture's own clock. */
+const HIT_EVERY = 1.6;
 const UNREAD = 0;
 const READ = 1;
 const SUSPECT = 2;
@@ -125,6 +135,12 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
   let chance = 0;
   let endAt = 0;
   let fade = 0;
+  /** The last line a test just proved, and how much of the hold is left, in real seconds. */
+  let hit = -1;
+  let hold = 0;
+  let lastHit = -HIT_EVERY;
+  /** Fast-forwarding the first frame: nothing holds. */
+  let priming = false;
   let wall: HTMLCanvasElement | null = null;
   let wallCtx: CanvasRenderingContext2D | null = null;
   let dpr = 1;
@@ -179,7 +195,7 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
     random = generator(20261207 + round * 7919);
     const rnd = random;
     lines = []; files = []; chunks = []; agents = []; cases = []; waiting = []; chips = []; said = [];
-    t = 0; endAt = 0;
+    t = 0; endAt = 0; hit = -1; hold = 0; lastHit = -HIT_EVERY;
     counts.read = 0; counts.suspects = 0; counts.proved = 0; counts.dismissed = 0; counts.fixed = 0;
 
     // More agents, a larger repository: finer lines and narrower files.
@@ -373,6 +389,7 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
           counts.proved += 1;
           setState(found.line, PROVED);
           chip(line, "FAIL", C.crit, 1.5);
+          if (!priming && t - lastHit >= HIT_EVERY) { hit = found.line; hold = HIT_HOLD; lastHit = t; }
           say(red, "PROVED", `${found.id} test fails: ${found.fails}`);
           waiting.push(found);
         } else {
@@ -434,7 +451,9 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
 
   /** The picture never opens empty: this much of the review has already happened when it is first seen. */
   function prime(seconds: number): void {
+    priming = true;
     for (let i = 0; i < seconds * 20; i += 1) step(0.05);
+    priming = false;
   }
 
   const ROLE_COLOUR: Record<Role, string> = { read: C.tint, red: C.crit, fix: C.ok };
@@ -445,6 +464,19 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
     ctx.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
     ctx.clearRect(-PAD, -PAD, W + PAD * 2, H + PAD * 2);
     if (wall) ctx.drawImage(wall, 0, 0, wallW, H);
+
+    // The impact frame: for the first beat of a hold, the proved line is one solid bar, wider than
+    // the line itself, with the code knocked out of it in the ground's colour.
+    const struck = hold > HIT_HOLD - HIT_FLASH ? lines[hit] : undefined;
+    if (struck) {
+      const reach = 18;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = C.crit;
+      ctx.fillRect(struck.x - 2 - reach, struck.y - 1.5, struck.w + 4 + reach * 2, pitch + 2);
+      ctx.fillStyle = C.deep;
+      const h = Math.max(1.5, pitch - 2);
+      for (let i = 0; i < struck.bars.length; i += 3) ctx.fillRect(struck.x + struck.bars[i]!, struck.y, struck.bars[i + 1]!, h);
+    }
 
     // Flights: a thin thread from where an agent was to where it is going.
     ctx.lineCap = "round";
@@ -605,7 +637,9 @@ export function mountRepoMap(canvas: HTMLCanvasElement, options: MapOptions = {}
     if (destroyed) return;
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
-    step(dt);
+    // A hold stops the clock, not the drawing: every cursor stays where it was when the test failed.
+    if (hold > 0) hold = Math.max(0, hold - dt);
+    else step(dt);
     if (fade > 0) fade = Math.max(0, fade - dt * 1.6);
     draw();
     if (visible) raf = window.requestAnimationFrame(frame);

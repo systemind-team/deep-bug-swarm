@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FINDINGS_FILE, parseFindings, REPORT_FILE, type Finding, type ReviewFindings } from "@/src/review/findings";
@@ -11,11 +12,13 @@ import { readEvent, swarmWork } from "@/src/review/room-events";
 import { download, ended, fixConfig, onSharedNet, planFor, readFile, readRun, readTrace, startRun, stopRun, type TraceRead } from "@/src/swarm/api";
 import type { GoalRunView } from "@/src/swarm/contracts";
 import { dollars, tokenCount } from "@/src/swarm/cost-format";
-import { recentOf } from "@/src/swarm/recent";
+import { forgetReview, recentOf } from "@/src/swarm/recent";
+import { refused, STARTING_GRACE_MS, startingOf } from "@/src/swarm/starting";
 
 import { Diff, Proof, Source } from "./code";
 import { Cost, CostRow } from "./cost";
 import { SignIn, useWho } from "./sign-in";
+import { keepPending } from "./start";
 import { SwarmMap } from "./swarm-map";
 import { SwarmScore } from "./swarm-score";
 
@@ -54,13 +57,45 @@ export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
   const [problem, setProblem] = useState<"refused" | "missing" | "lost" | null>(null);
   const [delivered, setDelivered] = useState<{ review: ReviewFindings | null; error: string | null } | null>(null);
 
+  const router = useRouter();
+  // The start this page was opened on, if the start page sent it a moment ago and has not been
+  // answered yet (`src/swarm/starting.ts`). Until it is, the review is drawn as on its way.
+  const [starting] = useState(() => startingOf(requestKey));
+  const unanswered = useRef(starting !== null);
+  const [sending, setSending] = useState(() => starting !== null || justStarted(requestKey));
+
+  useEffect(() => {
+    if (!starting) return undefined;
+    let live = true;
+    void starting.then((answer) => {
+      unanswered.current = false;
+      if (!live) return;
+      if (answer.ok) {
+        keepPending(null);
+        setRun(answer.value);
+        setProblem(null);
+        setSending(false);
+        return;
+      }
+      // Refused after all: the review is taken back, and the start page says why.
+      forgetReview(requestKey);
+      refused(answer.refusal);
+      router.replace("/");
+    });
+    return () => { live = false; };
+  }, [starting, requestKey, router]);
+
   const look = useCallback(async () => {
     const answer = await readRun(requestKey);
     if (answer.ok) {
       setRun(answer.value);
       setProblem(null);
+      setSending(false);
       return;
     }
+    // Not found while its start is on its way is not yet "no such review".
+    if (answer.refusal.status === 404 && (unanswered.current || justStarted(requestKey))) return;
+    setSending(false);
     setProblem(answer.refusal.status === 401 ? "refused" : answer.refusal.status === 404 ? "missing" : "lost");
   }, [requestKey]);
 
@@ -107,12 +142,19 @@ export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
       </main>
     );
   }
+  if (!run && sending && !problem) return <Working requestKey={requestKey} run={{ request_key: requestKey, status: "queued", seats: recentOf(requestKey)?.size ?? 0, rounds: 0 }} onStopped={setRun} sending />;
   if (!run) return <main className="rv-empty"><p className="rv-wait">{problem === "lost" ? "SharedNet could not be reached. Trying again…" : "Opening the review…"}</p></main>;
   if (!over) return <Working requestKey={requestKey} run={run} onStopped={setRun} />;
   if (!delivered) return <main className="rv-empty"><p className="rv-wait">Reading the findings…</p></main>;
   if (!delivered.review) return <Unreadable requestKey={requestKey} run={run} error={delivered.error} />;
   return <Findings requestKey={requestKey} run={run} review={delivered.review} />;
 }
+
+/** Whether this browser started this review a moment ago: its start may not have landed yet. */
+const justStarted = (requestKey: string): boolean => {
+  const at = Date.parse(recentOf(requestKey)?.at ?? "");
+  return Number.isFinite(at) && Date.now() - at < STARTING_GRACE_MS;
+};
 
 const slugOf = (requestKey: string, repository?: string): string => {
   const repo = repository ? parseRepo(repository) : null;
@@ -124,7 +166,7 @@ const slugOf = (requestKey: string, repository?: string): string => {
  * person: an API key does not open it. Here the page shows what the run itself says, and links to
  * the same review on SharedNet for the Room.
  */
-function Working({ requestKey, run, onStopped }: Readonly<{ requestKey: string; run: GoalRunView; onStopped: (run: GoalRunView) => void }>) {
+function Working({ requestKey, run, onStopped, sending = false }: Readonly<{ requestKey: string; run: GoalRunView; onStopped: (run: GoalRunView) => void; /** Its start is sent and not answered yet: nothing to watch or stop. */ sending?: boolean }>) {
   const [stopping, setStopping] = useState(false);
   const [since] = useState(() => Date.now());
   const [clock, setClock] = useState(() => Date.now());
@@ -141,7 +183,8 @@ function Working({ requestKey, run, onStopped }: Readonly<{ requestKey: string; 
   }
 
   const watched = Math.max(0, Math.round((clock - since) / 1000));
-  const phase = run.status === "queued" ? "Waiting for a machine"
+  const phase = sending ? "Sending the review to SharedNet"
+    : run.status === "queued" ? "Waiting for a machine"
     : run.status === "starting" ? "Starting the swarm"
     : run.rounds ? "The judge sent it back; the swarm is at work again"
     : "The swarm is reading the code, raising suspects and proving them";
@@ -149,11 +192,13 @@ function Working({ requestKey, run, onStopped }: Readonly<{ requestKey: string; 
     <main className="rv working">
       <div>
         <div className="rv-bar">
-          <div className="rv-repo"><h1>{slugOf(requestKey)}</h1><span className="pill">{run.status}</span></div>
-          <div className="rv-actions">
-            <a className="btn ghost small" href={onSharedNet(requestKey)} target="_blank" rel="noreferrer">Watch the Room on SharedNet</a>
-            <button className="btn ghost small" type="button" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop"}</button>
-          </div>
+          <div className="rv-repo"><h1>{slugOf(requestKey)}</h1><span className="pill">{sending ? "starting" : run.status}</span></div>
+          {sending ? null : (
+            <div className="rv-actions">
+              <a className="btn ghost small" href={onSharedNet(requestKey)} target="_blank" rel="noreferrer">Watch the Room on SharedNet</a>
+              <button className="btn ghost small" type="button" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop"}</button>
+            </div>
+          )}
         </div>
         <div className="rv-stats">
           <p className="rv-wait" style={{ margin: 0 }}>{phase}</p>
