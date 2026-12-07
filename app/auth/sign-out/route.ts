@@ -1,6 +1,10 @@
 import { ACCESS, cookie, REFRESH, REVOKE, clientId, signedOut, siteOrigin } from "@/src/auth/oauth";
 
-/** Signing out: the tokens are revoked on SharedNet where it can be done, and removed from this browser either way. */
+/**
+ * Signing out: the tokens are removed from this browser, and the refresh token is revoked on
+ * SharedNet, so nothing can get a new access token with it. The access token itself is a signed
+ * token that SharedNet takes until it expires, an hour at most after it was issued.
+ */
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<Response> {
