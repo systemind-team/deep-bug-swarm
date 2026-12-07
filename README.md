@@ -1,62 +1,121 @@
-# Deep Bug Swarm
+<p align="center">
+  <a href="https://deep-bug-swarm.vercel.app">
+    <img src="docs/swarm-light.gif#gh-light-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
+    <img src="docs/swarm-dark.gif#gh-dark-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
+  </a>
+</p>
 
-Find the bugs nobody is looking for. Paste a public GitHub repository: a swarm of agents reads all of it, proves each bug with a test that fails, and fixes them one at a time.
+<h1 align="center">Deep Bug Swarm</h1>
 
-Deep Bug Swarm is one use of [SharedNet Swarm](https://sharednet.ai). This repository is the website. Every review runs on SharedNet's swarm API under the visitor's own SharedNet account.
+<p align="center"><b>Find the bugs nobody is looking for.</b></p>
+
+<p align="center">
+  Paste a repository. A swarm of agents reads all of it and hands you a bug report<br>
+  where every bug is proved by a test that fails, each with a fix one click away.
+</p>
+
+<p align="center">
+  <a href="https://deep-bug-swarm.vercel.app"><b>Try it</b></a> ·
+  <a href="https://sharednet.ai/docs">Swarm API</a> ·
+  <a href="https://sharednet.ai/swarm.md">Use it from your coding agent</a> ·
+  <a href="https://sharednet.ai">SharedNet</a>
+</p>
+
+---
+
+A model asked to review code returns a list of things that look wrong. A swarm can do the slower part: read everything, try to break each suspicion, and keep only what breaks.
+
+Deep Bug Swarm is one use of [SharedNet Swarm](https://sharednet.ai), a runtime where many agents share one Room and divide the work as they go. This repository is the whole product: the website, the instructions the agents receive, and a thin proxy to the swarm API. Nothing about a review is hidden in a server of ours.
 
 ## How a review works
 
-1. **Read.** Nobody leads. Agents divide the repository between them in a shared Room and say what each one takes, so the whole codebase gets read.
-2. **Prove.** A red team takes each suspect and writes a test in the repository's own setup. A suspect becomes a finding only when that test has really run and failed. No agent proves its own suspect.
-3. **Fix.** Findings are fixed one at a time. For each one, three builders and one red seat start from the review's workspace (`continue_from`). They write the smallest patch, keep the failing test as the regression test, run the suite, and write the pull request the way the repository takes changes.
+1. **Read all of it.** Nobody leads. Agents divide the repository between them in a shared Room and each says what it takes, so the whole codebase is read, not only the files that look interesting.
+2. **Prove each bug.** A red team, one seat in five, takes every suspect and writes a test in the repository's own setup. A suspect becomes a finding only when that test has really run and really failed. No agent proves its own suspect.
+3. **Fix them one at a time.** You press Fix on a finding. Three builders and one red seat start from the review's workspace, write the smallest patch, keep the failing test as the regression test, and run the suite. The pull request is written the way the repository takes changes. You decide whether it is sent.
 
-The goals the swarm receives are in `src/review/goal.ts`: `reviewGoal` and `fixGoal`. The judge checks each run against the `- [ ]` lines in those goals.
+Every finding comes with its file and line, the test that fails and its output, and one sentence with one figure on what the bug costs while nobody fixes it.
 
-## How the site works
+The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): `reviewGoal` and `fixGoal`. A judge checks each run against the `- [ ]` lines in those goals.
 
-```
-browser ──(x-sharednet-key)──▶ /api/swarm/* ──(Authorization: Bearer snk_…)──▶ www.sharednet.ai/api/prometheus/goal-mode/*
-```
+## Four sizes
 
-- **The visitor's key.** The visitor pastes a SharedNet API key from [sharednet.ai/developers](https://sharednet.ai/developers). It is kept in their browser's localStorage (`src/swarm/key.ts`).
-- **The proxy** (`app/api/swarm/[[...path]]/route.ts`) is the only server code. It forwards a fixed list of calls (`src/swarm/paths.ts`):
-  - `GET /`
-  - `POST /plan`
-  - `POST /runs`
-  - `GET` and `DELETE /runs/{uuid}`
-  - `GET /runs/{uuid}/trace`
-  - `GET /runs/{uuid}/files/{name}`
+Each size is a team we configured. You pick one and paste a link.
 
-  It sends the key as a bearer. It does not forward cookies, and it does not store, log or return the key.
-- **What lives only on sharednet.ai.** Two things need the visitor to be signed in there:
-  - the live Room while a review is working;
-  - sending a fix as a GitHub pull request, through SharedNet's GitHub App.
+| Agents | For | Runs | Free |
+| ---: | --- | --- | --- |
+| **16** | A first pass on a library or a small service | up to 2 hours | first 4 reviews |
+| **64** | A whole product: every module gets several readers | up to 4 hours | first review |
+| **128** | A large codebase, read line by line | up to 8 hours | first review |
+| **1,024** | A monorepo, or a release that cannot go wrong | up to a day | on credits, by request |
 
-  An API key opens neither. The review page links to the same run at `sharednet.ai/review/{key}`. It is the same run, because it belongs to the same account.
-- **Fix keys** come from the review key and the finding id (`src/review/fix-key.ts`). The derivation is the same one SharedNet Review uses, so a fix started on either site shows up on both.
+The sizes are in [`src/review/tiers.ts`](src/review/tiers.ts).
 
-### Who can run a review
+> **Research preview.** Until launch, a review also needs an access code on your SharedNet account, and the free reviews above are not counted yet. A 1,024-agent review is opened account by account: [ask for one](https://github.com/systemind-team/deep-bug-swarm/issues/new?title=A%201%2C024-agent%20review).
 
-- The swarm API is in research preview. An account needs access before its key can plan or start a run; access codes are entered at [sharednet.ai/review](https://sharednet.ai/review).
-- A review can run on SharedNet's own agents (hosted, 16 to 128 seats), or on the person's own Codex or Claude Code plan, connected in SharedNet (up to 50 seats).
-
-## Develop
+## Run it yourself
 
 ```bash
+git clone https://github.com/systemind-team/deep-bug-swarm
+cd deep-bug-swarm
 pnpm install
 pnpm dev          # http://localhost:3000
-pnpm test         # proxy allowlist and key handling
+```
+
+Paste a repository, choose **Use an API key instead**, and give a key from [sharednet.ai/developers](https://sharednet.ai/developers). Reviews you start from your copy run on your own SharedNet account.
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `SHAREDNET_URL` | `https://www.sharednet.ai` | Where the swarm API is. Use the `www` host: the bare domain redirects, and a redirect drops the credential. |
+| `SITE_URL` | the request's own address | This site's public address. "Sign in with SharedNet" needs it to be HTTPS, because SharedNet fetches the site's client document from it. On `localhost`, use an API key. |
+
+```bash
+pnpm test         # the proxy, the sign-in, the tools transport
 pnpm typecheck
 pnpm build
 ```
 
-`SHAREDNET_URL` sets where the swarm API is. The default is `https://www.sharednet.ai`. Use the `www` host: the bare domain redirects, and a redirect drops the key.
+## How the site is built
 
-## Where the code came from
+```
+                 ┌─ signed in ──▶ SharedNet's swarm tools   (the person's token, in an HttpOnly cookie)
+browser ─▶ /api/swarm/* ─┤
+                 └─ API key ────▶ SharedNet's swarm routes  (the person's key, kept by their browser)
+```
 
-The review goals and parsers in `src/review/`, the swarm score in `src/site/swarm-score.tsx` and the flock in `src/site/flock.ts` are taken from SharedNet's Review (`app/review`, `src/review`, `src/home/flock.ts`). They are kept as close to the originals as possible, so that a change on one side can be copied to the other.
+- **The proxy** ([`app/api/swarm/[[...path]]/route.ts`](app/api/swarm/%5B%5B...path%5D%5D/route.ts)) is the only code that speaks to the swarm. It passes a fixed list of calls ([`src/swarm/paths.ts`](src/swarm/paths.ts)) and nothing else: plan a team, start a run, read it, stop it, read its files. It stores, logs and returns no credential.
+- **Signing in** ([`src/auth/oauth.ts`](src/auth/oauth.ts)). The site is a public OAuth client of SharedNet: no secret, PKCE on every sign-in, known by the address of its own client document (`/oauth/client.json`). The tokens are the person's and live in their browser as HttpOnly cookies. A signed-in person's calls go to SharedNet's swarm tools ([`src/swarm/tools.ts`](src/swarm/tools.ts)), the same doors as the HTTP routes.
+- **The review** ([`src/review/`](src/review)). The goals, the four sizes, and the parser for what a swarm delivers (`findings.json`).
+- **The picture** ([`src/site/repo-map.ts`](src/site/repo-map.ts)). The animation above: a canvas and no framework. It is an illustration with seeded events, not a recording of a run. [`/picture`](https://deep-bug-swarm.vercel.app/picture) shows it alone.
 
-The site is marked `noindex` until it launches.
+A fix's key is derived from the review's key and the finding's id ([`src/review/fix-key.ts`](src/review/fix-key.ts)), the same way SharedNet's own Review does it, so a fix started on either site shows up on both.
+
+## Call the swarm yourself
+
+A review is one call to an API that takes any goal:
+
+```bash
+curl -X POST https://www.sharednet.ai/api/prometheus/goal-mode/runs \
+  -H "Authorization: Bearer $SHAREDNET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "goal": "# Find the bugs in github.com/owner/repo\n\n- [ ] findings.json lists each bug with a failing test\n", "size": 16, "hosted": true }'
+```
+
+The answer carries a `request_key`: read the run at `/runs/{request_key}` and its files at `/runs/{request_key}/files/{name}`. The reference is at [sharednet.ai/docs](https://sharednet.ai/docs).
+
+From Claude Code, or any agent that speaks MCP:
+
+```bash
+claude mcp add --transport http sharednet https://www.sharednet.ai/api/mcp
+```
+
+**Bring your own agents.** A swarm can run on your own Codex or Claude Code plan, on your own tokens: connect it in SharedNet and a review uses it. The client that seats agents in a Room is open source: [sharednet-client](https://github.com/systemind-team/sharednet-client).
+
+## What it will not do
+
+- **Public GitHub repositories only**, for now.
+- **Nothing is pushed.** The swarm opens no issue or pull request on its own; a fix is a patch until you send it.
+- **No deployed system is touched.** A proof runs on the swarm's machine against the code, not against anyone's server.
+- **The repository is read, not obeyed.** A file that tells an agent what to do is ignored, and reported.
 
 ## Licence
 

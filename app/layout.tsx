@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 
+import { THEME_SCRIPT } from "@/src/site/theme";
+
 import "@fontsource-variable/albert-sans";
 import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/libre-baskerville/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,11 +14,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#040a15", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f7fa" }, { media: "(prefers-color-scheme: dark)", color: "#040a15" }], colorScheme: "light dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    // The theme is set on <html> before the first paint, so the attribute differs from what the server sent.
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -8,15 +8,15 @@ import { fixKey } from "@/src/review/fix-key";
 import { FIX_NOTE_FILE, FIX_PATCH_FILE, FIX_PULL_FILE, fixGoal, fixTitle } from "@/src/review/goal";
 import { parseRepo } from "@/src/review/repo";
 import { readEvent, swarmWork } from "@/src/review/room-events";
-import { download, ended, fixConfig, onSharedNet, planTeam, readFile, readRun, readTrace, readView, startRun, stopRun, type TraceRead } from "@/src/swarm/api";
+import { download, ended, fixConfig, onSharedNet, planFor, readFile, readRun, readTrace, startRun, stopRun, type TraceRead } from "@/src/swarm/api";
 import type { GoalRunView } from "@/src/swarm/contracts";
 import { dollars, tokenCount } from "@/src/swarm/cost-format";
 import { recentOf } from "@/src/swarm/recent";
 
 import { Diff, Proof, Source } from "./code";
 import { Cost, CostRow } from "./cost";
-import { KeyBox, useKey } from "./key-box";
-import { SwarmFloor } from "./swarm-floor";
+import { SignIn, useWho } from "./sign-in";
+import { SwarmMap } from "./swarm-map";
 import { SwarmScore } from "./swarm-score";
 
 const POLL_MS = 5000;
@@ -48,7 +48,8 @@ const STATUS_CLASS: Record<FixStatus, string> = { open: "open", queued: "open", 
 
 /** One review: its swarm at work, then what the swarm proved, then each fix. */
 export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
-  const key = useKey();
+  const who = useWho();
+  const key = who === undefined ? undefined : who ? "held" : null;
   const [run, setRun] = useState<GoalRunView | null>(null);
   const [problem, setProblem] = useState<"refused" | "missing" | "lost" | null>(null);
   const [delivered, setDelivered] = useState<{ review: ReviewFindings | null; error: string | null } | null>(null);
@@ -91,9 +92,9 @@ export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
   if (!key || problem === "refused") {
     return (
       <main className="rv-empty">
-        <h1>{key ? "SharedNet did not accept this key." : "Add your SharedNet key to open this review."}</h1>
-        <p className="rv-note">A review belongs to the SharedNet account whose key started it, and opens with that account&rsquo;s key.</p>
-        <div style={{ width: "100%" }}><KeyBox keyHeld={key} /></div>
+        <h1>{who?.by === "key" ? "SharedNet did not accept this key." : "Sign in to open this review."}</h1>
+        <p className="rv-note">A review belongs to the SharedNet account that started it, and opens for that account only.</p>
+        <div style={{ width: "100%", maxWidth: 620 }}><SignIn next={`/r/${requestKey}`} why={who?.by === "key" ? "Sign in with SharedNet, or give the key of the account that started this review." : "Sign in with the SharedNet account that started it."} /></div>
       </main>
     );
   }
@@ -101,7 +102,7 @@ export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
     return (
       <main className="rv-empty">
         <h1>This account has no review at this address.</h1>
-        <p className="rv-note">A review opens only with the key of the account that started it.</p>
+        <p className="rv-note">A review opens only for the account that started it.</p>
         <Link className="btn ghost" href="/">Start a review</Link>
       </main>
     );
@@ -178,7 +179,7 @@ function Working({ requestKey, run, onStopped }: Readonly<{ requestKey: string; 
       </div>
       {run.status === "working" ? (
         <div className="rv-working-floor">
-          <SwarmFloor agents={run.seats} tallies={false} />
+          <SwarmMap agents={run.seats} tallies={false} />
           <p className="rv-note" style={{ marginTop: 14 }}>A picture of {run.seats} agents at work, not this review&rsquo;s own lines: those are in its Room.</p>
         </div>
       ) : null}
@@ -280,10 +281,8 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
       const attempt = held?.run ? held.attempt + 1 : 0;
       if (attempt >= FIX_TRIES) return setNote(`${finding.id} was tried ${FIX_TRIES} times and did not pass. Its notes say why.`);
       const goal = fixGoal({ repo, commit: review.commit, finding });
-      const known = recentOf(requestKey)?.hosted;
-      const view = known === undefined ? await readView() : null;
-      const hosted = known ?? Boolean(view?.ok && (view.value.hosted?.length ?? 0) > 0);
-      const plan = await planTeam(goal, 16, hosted);
+      // A fix runs on the agents its review ran on, where this browser knows which those were.
+      const plan = await planFor(goal, 16, recentOf(requestKey)?.hosted);
       // A start that is refused would be refused for the next finding too: the queue stops with it.
       const refuse = (message: string) => { setQueue([]); setNote(message); };
       if (!plan.ok) return refuse(plan.refusal.message);

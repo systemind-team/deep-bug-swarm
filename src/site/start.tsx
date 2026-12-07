@@ -2,17 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { FOCUS, reviewGoal, reviewTitle, type Focus } from "@/src/review/goal";
 import { parseRepo, repoSlug } from "@/src/review/repo";
-import { BUDGET_FOR, planTeam, readView, reviewConfig, SHAREDNET, SIZES, sizesFor, startRun, TIME_LIMITS } from "@/src/swarm/api";
-import type { GoalModeView } from "@/src/swarm/contracts";
+import { count, DEFAULT_TIER, TIERS, tierOf } from "@/src/review/tiers";
+import { planFor, reviewConfig, SHAREDNET, startRun, type Refusal } from "@/src/swarm/api";
 import { recentReviews, rememberReview, type Recent } from "@/src/swarm/recent";
 
-import { KeyBox, useKey } from "./key-box";
+import { REPOSITORY } from "./links";
+import { SignedIn, SignIn, useWho } from "./sign-in";
 
 const FOCUS_LABEL: Record<Focus, string> = { security: "Security", correctness: "Correctness", concurrency: "Concurrency", "data-loss": "Data loss", efficiency: "Quiet waste" };
+/** What the person asked for, kept across the trip to SharedNet's sign-in and back. */
+const PENDING = "deep-bug-swarm:pending:v1";
+type Pending = { repo: string; agents: number; focus: Focus[] };
+
+function readPending(): Pending | null {
+  try {
+    const held: unknown = JSON.parse(window.sessionStorage.getItem(PENDING) ?? "null");
+    if (typeof held !== "object" || held === null) return null;
+    const { repo, agents, focus } = held as Record<string, unknown>;
+    if (typeof repo !== "string" || !parseRepo(repo) || typeof agents !== "number" || !Array.isArray(focus)) return null;
+    return { repo, agents: tierOf(agents).agents, focus: FOCUS.filter((item) => focus.includes(item)) };
+  } catch {
+    return null;
+  }
+}
+function keepPending(value: Pending | null): void {
+  try {
+    if (value) window.sessionStorage.setItem(PENDING, JSON.stringify(value));
+    else window.sessionStorage.removeItem(PENDING);
+  } catch {
+    // Without it the person presses the button once more after signing in.
+  }
+}
 
 /** Whether GitHub has a public repository by this name. Null when GitHub did not say (offline, rate limit): then the swarm finds out. */
 async function onGitHub(owner: string, name: string): Promise<boolean | null> {
@@ -25,121 +49,135 @@ async function onGitHub(owner: string, name: string): Promise<boolean | null> {
   }
 }
 
+/** What SharedNet's refusal means for a person standing on this page. */
+function explain(refusal: Refusal): React.ReactNode {
+  if (refusal.code === "prometheus_not_invited") return <>Your SharedNet account is not in the research preview yet. Enter your access code at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, then press the button again.</>;
+  if (refusal.code === "hosted_not_open" || refusal.code === "agent_not_signed_in") return <>Your SharedNet account has no agents to run a swarm on yet. Enter an access code at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, or connect your own Codex or Claude Code plan in <a href={`${SHAREDNET}/prometheus`} target="_blank" rel="noreferrer">SharedNet</a>, then press the button again.</>;
+  return refusal.message;
+}
+
 /**
- * The start of a review: a repository, what to look hardest for, how many agents and for how long.
- * It writes the review's goal (`src/review/goal.ts`), has SharedNet plan the team, starts the run
- * under the person's key, and opens the review's page.
+ * The start of a review: a repository and a size. The page writes the review's goal
+ * (`src/review/goal.ts`), has SharedNet plan the team of that size, starts the run as the person,
+ * and opens the review's page. A person who is not signed in is asked to after they press the
+ * button, and the review they asked for starts when they come back.
  */
 export function Start() {
   const router = useRouter();
-  const key = useKey();
-  const [view, setView] = useState<GoalModeView | null>(null);
-  const [refused, setRefused] = useState<string | null>(null);
+  const who = useWho();
   const [recent, setRecent] = useState<Recent[]>([]);
   const [text, setText] = useState("");
+  const [agents, setAgents] = useState<number>(DEFAULT_TIER);
   const [focus, setFocus] = useState<ReadonlySet<Focus>>(new Set(FOCUS));
-  const [ours, setOurs] = useState(true);
-  const [size, setSize] = useState(16);
-  const [after, setAfter] = useState<(typeof TIME_LIMITS)[number]>("2h");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState<React.ReactNode>(null);
+  const resumed = useRef(false);
+  const tier = tierOf(agents);
 
-  useEffect(() => {
-    setRecent(recentReviews());
-    const asked = new URLSearchParams(window.location.search).get("repo");
-    if (asked && parseRepo(asked)) setText(asked);
-  }, []);
-
-  useEffect(() => {
-    setView(null);
-    setRefused(null);
-    if (!key) return;
-    let live = true;
-    void readView().then((answer) => {
-      if (!live) return;
-      if (answer.ok) return setView(answer.value);
-      setRefused(answer.refusal.status === 401 ? "SharedNet did not accept this key. Make a new one, or check that it was copied whole." : answer.refusal.message);
-    });
-    return () => { live = false; };
-  }, [key]);
-
-  const hostedOpen = (view?.hosted?.length ?? 0) > 0;
-  const ownOn = view ? Object.values(view.agents).some((agent) => agent.status === "on") : false;
-  const hosted = hostedOpen && (ours || !ownOn);
-  // Before SharedNet has said whose agents this account runs on, every size is offered; most run on SharedNet's.
-  const sizes = view ? sizesFor(hosted) : SIZES;
-  const teamSize = sizes.includes(size) ? size : sizes[sizes.length - 1] ?? 16;
-  const ready = Boolean(key && view?.configured && view.invited && (hostedOpen || ownOn));
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const repo = parseRepo(text);
-    if (!repo) return setNote("Paste a public GitHub repository, like github.com/owner/name.");
-    if (!key) return setNote("Add your SharedNet API key below first.");
-    if (!ready) return;
+  const start = useCallback(async (asked: Pending) => {
+    const repo = parseRepo(asked.repo);
+    if (!repo) return;
+    const size = tierOf(asked.agents);
     setBusy(true);
     setNote(null);
     try {
       if ((await onGitHub(repo.owner, repo.name)) === false) return setNote(`GitHub has no public repository named ${repoSlug(repo)}. Deep Bug Swarm reads public repositories only for now.`);
-      const goal = reviewGoal({ repo, focus: FOCUS.filter((item) => focus.has(item)) });
-      const plan = await planTeam(goal, teamSize, hosted);
-      if (!plan.ok) return setNote(plan.refusal.message);
+      const goal = reviewGoal({ repo, focus: asked.focus.length ? asked.focus : [...FOCUS] });
+      const plan = await planFor(goal, size.agents, undefined);
+      if (!plan.ok) {
+        if (plan.refusal.status === 401) return setAsking(true);
+        return setNote(explain(plan.refusal));
+      }
       const requestKey = crypto.randomUUID();
-      const run = await startRun({ goal, title: reviewTitle(repo), request_key: requestKey, output_language: "en", config: reviewConfig(plan.value.config, { after, budget: BUDGET_FOR[teamSize] ?? "50M" }) });
-      if (!run.ok) return setNote(run.refusal.message);
-      rememberReview({ key: requestKey, repo: repoSlug(repo), hosted, size: teamSize, at: new Date().toISOString() });
+      const run = await startRun({ goal, title: reviewTitle(repo), request_key: requestKey, output_language: "en", config: reviewConfig(plan.value.config, { after: size.after, budget: size.budget }) });
+      if (!run.ok) return setNote(explain(run.refusal));
+      keepPending(null);
+      rememberReview({ key: requestKey, repo: repoSlug(repo), hosted: plan.value.hosted, size: size.agents, at: new Date().toISOString() });
       router.push(`/r/${requestKey}`);
     } finally {
       setBusy(false);
     }
+  }, [router]);
+
+  useEffect(() => {
+    setRecent(recentReviews());
+    const query = new URLSearchParams(window.location.search);
+    const asked = query.get("repo");
+    if (asked && parseRepo(asked)) setText(asked);
+    const signin = query.get("signin");
+    if (signin) setNote(signin === "declined" ? "You did not allow Deep Bug Swarm on SharedNet, so nothing was started." : "Signing in with SharedNet did not finish. Try once more.");
+    const held = readPending();
+    if (held) {
+      setText(held.repo);
+      setAgents(held.agents);
+      setFocus(new Set(held.focus.length ? held.focus : FOCUS));
+    }
+  }, []);
+
+  // Back from signing in: the review that was asked for starts, once.
+  useEffect(() => {
+    if (!who || resumed.current) return;
+    resumed.current = true;
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("start") !== "1") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    const held = readPending();
+    if (held) void start(held);
+  }, [who, start]);
+
+  useEffect(() => {
+    if (who) setAsking(false);
+  }, [who]);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const repo = parseRepo(text);
+    if (!repo) return setNote("Paste a public GitHub repository, like github.com/owner/name.");
+    if (!tier.open) return setNote(<>A review by {count(tier.agents)} agents runs on credits and is opened account by account for now. <a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one</a>, or start with 128.</>);
+    const asked: Pending = { repo: text, agents: tier.agents, focus: FOCUS.filter((item) => focus.has(item)) };
+    setNote(null);
+    if (!who) {
+      keepPending(asked);
+      return setAsking(true);
+    }
+    void start(asked);
   }
 
   return (
     <div className="dbs-start">
-      <form onSubmit={(event) => void submit(event)} style={{ display: "grid", gap: 16 }}>
-        <div className="field">
+      <form onSubmit={submit}>
+        <div className="field big">
           <input id="repo" type="text" inputMode="url" autoComplete="off" spellCheck={false} placeholder="github.com/owner/repo" aria-label="Repository" value={text} onChange={(event) => setText(event.target.value)} />
-          <button className="btn primary" type="submit" disabled={busy || Boolean(key && !ready)}>{busy ? "Starting…" : "Find the bugs"}</button>
+          <button className="btn primary" type="submit" disabled={busy}>{busy ? "Starting…" : "Find the bugs"}</button>
         </div>
-        <div className="opts">
-          {FOCUS.map((item) => (
-            <label key={item}>
-              <input
-                type="checkbox"
-                checked={focus.has(item)}
-                onChange={(event) => setFocus((held) => { const next = new Set(held); if (event.target.checked) next.add(item); else if (next.size > 1) next.delete(item); return next; })}
-              />
-              {FOCUS_LABEL[item]}
-            </label>
-          ))}
-        </div>
-        <div className="opts">
+        <div className="dbs-pick">
           <span className="seg" role="group" aria-label="Agents">
-            {sizes.map((count) => <button key={count} type="button" aria-pressed={teamSize === count} onClick={() => setSize(count)}>{count}</button>)}
+            {TIERS.map((item) => <button key={item.agents} type="button" aria-pressed={agents === item.agents} onClick={() => setAgents(item.agents)}>{count(item.agents)}</button>)}
           </span>
-          <span>agents, for at most</span>
-          <select className="rv-select" aria-label="Time limit" value={after} onChange={(event) => setAfter(event.target.value as (typeof TIME_LIMITS)[number])}>
-            {TIME_LIMITS.map((limit) => <option key={limit} value={limit}>{limit.replace("h", limit === "1h" ? " hour" : " hours")}</option>)}
-          </select>
-          {hostedOpen && ownOn ? (
-            <span className="seg" role="group" aria-label="Whose agents">
-              <button type="button" aria-pressed={hosted} onClick={() => setOurs(true)}>SharedNet&rsquo;s agents</button>
-              <button type="button" aria-pressed={!hosted} onClick={() => setOurs(false)}>My own</button>
-            </span>
-          ) : null}
+          <span>agents · {tier.free > 0 ? `${tier.free === 1 ? "your first one is" : `your first ${tier.free} are`} free` : "on credits"}</span>
+          <details className="dbs-more">
+            <summary>What to look hardest for</summary>
+            <div className="opts">
+              {FOCUS.map((item) => (
+                <label key={item}>
+                  <input
+                    type="checkbox"
+                    checked={focus.has(item)}
+                    onChange={(event) => setFocus((held) => { const next = new Set(held); if (event.target.checked) next.add(item); else if (next.size > 1) next.delete(item); return next; })}
+                  />
+                  {FOCUS_LABEL[item]}
+                </label>
+              ))}
+            </div>
+          </details>
         </div>
       </form>
 
       {note ? <p className="rv-note bad" role="alert">{note}</p> : null}
-      <KeyBox keyHeld={key} refused={refused} />
-      {key && view && !view.configured ? <p className="rv-note">The swarm is not switched on for this account yet.</p> : null}
-      {key && view?.configured && !view.invited ? (
-        <p className="rv-note">Your SharedNet account is not in the research preview yet. Enter your access code at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, then come back.</p>
-      ) : null}
-      {key && view?.configured && view.invited && !hostedOpen && !ownOn ? (
-        <p className="rv-note">The swarm needs agents to run on. Connect your Codex or Claude Code plan in <a href={`${SHAREDNET}/prometheus`} target="_blank" rel="noreferrer">SharedNet</a> first.</p>
-      ) : null}
+      {asking && !who ? <SignIn next="/?start=1" why="Sign in to start it. The review runs on your SharedNet account, and you can close this page while it works." /> : null}
+      {who ? <SignedIn who={who} /> : null}
 
       {recent.length ? (
         <section className="rv-recent" aria-label="Your reviews">

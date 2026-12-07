@@ -1,5 +1,5 @@
 import type { GoalModeView, GoalRunView, Wire } from "./contracts";
-import { readKey } from "./key";
+import { CHANGED, readWho } from "./who";
 
 /**
  * A review is a client of SharedNet's swarm API and nothing more: it plans a team, starts a run
@@ -35,14 +35,19 @@ function isPlan(value: unknown): value is { config: Wire } {
 }
 
 const UNREACHABLE: Refusal = { status: 0, code: "unreachable", message: "This page could not reach SharedNet. Check your connection and try again." };
-const NO_KEY: Refusal = { status: 401, code: "no_key", message: "Add your SharedNet API key first." };
+const NO_KEY: Refusal = { status: 401, code: "unauthenticated", message: "Sign in with SharedNet first." };
 
+/** A call's headers: the key where the person gave one. A signed-in person's cookies go with the call on their own. */
 function headers(extra?: HeadersInit): Headers | null {
-  const key = readKey();
-  if (!key) return null;
+  const who = readWho();
+  if (!who) return null;
   const all = new Headers(extra);
-  all.set("x-sharednet-key", key);
+  if (who.by === "key") all.set("x-sharednet-key", who.key);
   return all;
+}
+/** A sign-in that SharedNet no longer accepts is over: the page is told, so it asks again. */
+function ended401(status: number): void {
+  if (status === 401) window.dispatchEvent(new Event(CHANGED));
 }
 
 async function ask<T>(path: string, init: RequestInit | undefined, shape: (value: unknown) => value is T): Promise<Answer<T>> {
@@ -52,6 +57,7 @@ async function ask<T>(path: string, init: RequestInit | undefined, shape: (value
     const response = await fetch(`${PROXY}${path}`, { cache: "no-store", ...init, headers: sent });
     const body: unknown = await response.json().catch(() => null);
     if (response.ok && shape(body)) return { ok: true, value: body };
+    ended401(response.status);
     const error = record(body) && record(body.error) ? body.error : null;
     return { ok: false, refusal: { status: response.status, code: typeof error?.code === "string" ? error.code : "unexpected", message: typeof error?.message === "string" ? error.message : "SharedNet gave an answer this page does not understand." } };
   } catch {
@@ -140,8 +146,21 @@ export function fixConfig(planned: Wire): Wire {
   return { ...reviewConfig(planned, { after: "1h", budget: "10M" }), seats: [...builders, ...red] } as Wire;
 }
 
-export const SIZES = [16, 32, 64, 128] as const;
-/** A person's own agents run as containers on one machine, fifty at most. */
-export const sizesFor = (hosted: boolean): readonly number[] => (hosted ? SIZES : SIZES.filter((size) => size <= 50));
-export const BUDGET_FOR: Record<number, string> = { 16: "50M", 32: "100M", 64: "200M", 128: "500M" };
-export const TIME_LIMITS = ["1h", "2h", "4h", "8h"] as const;
+/**
+ * A team for a goal, on SharedNet's own agents where the account has them, else on the person's
+ * own Codex or Claude Code plan (as containers on one machine, so 32 seats at most). `hosted` says
+ * which it was, so a fix of the same review asks for the same.
+ */
+export async function planFor(goal: string, size: number, prefer: boolean | undefined): Promise<Answer<{ config: Wire; hosted: boolean }>> {
+  const order = prefer === false ? [false, true] : [true, false];
+  let first: Answer<{ config: Wire }> | null = null;
+  for (const hosted of order) {
+    if (!hosted && size > 32) continue;
+    const plan = await planTeam(goal, size, hosted);
+    if (plan.ok) return { ok: true, value: { config: plan.value.config, hosted } };
+    first ??= plan;
+    // Only "this account has none of those agents" is worth asking the other way.
+    if (plan.refusal.code !== "hosted_not_open" && plan.refusal.code !== "agent_not_signed_in") break;
+  }
+  return first && !first.ok ? first : { ok: false, refusal: UNREACHABLE };
+}

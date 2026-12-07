@@ -120,6 +120,12 @@ export function ExampleFinding() {
               <div style={{ marginTop: 10 }}><Diff text={finding.proof.patch} /></div>
             </details>
           </div>
+          {/* The buttons of a real review, drawn here and not wired: this finding is an example. */}
+          <div className="fixbar" aria-hidden="true">
+            <span className="btn primary">Fix this</span>
+            <span className="btn ghost">Fix all 4</span>
+            <span className="rv-note">Four agents write the patch and run the tests; one of them is there to break it.</span>
+          </div>
         </div>
       </div>
     </div>
