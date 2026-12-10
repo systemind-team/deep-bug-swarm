@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 /**
- * Deep Bug Swarm is a page and a thin proxy (`app/api/swarm`). Every review runs on SharedNet's
- * swarm API; this site keeps nothing on a server of its own.
+ * Deep Bug Swarm is a page, a thin proxy (`app/api/swarm`) and one question to git (`app/api/github/public`).
+ * Every review runs on SharedNet's swarm API; this site keeps nothing on a server of its own.
  */
 const config: NextConfig = {
   poweredByHeader: false,
