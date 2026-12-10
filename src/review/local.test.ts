@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { deliveryProblem } from "./findings";
 import { CHECK_COMMAND, localCommand, localSeats, localTask } from "./local";
@@ -65,5 +70,43 @@ describe("deliveryProblem", () => {
     expect(deliveryProblem(delivery([{ ...finding, impact: undefined }]), "# Report")).toMatch(/^F-01: impact/);
     expect(deliveryProblem(delivery([{ ...finding, cost: { kind: "data", line: "One in 20." } }]), "# Report")).toMatch(/^F-01: cost/);
     expect(deliveryProblem(delivery([finding]), " \n")).toMatch(/report.md is not there/);
+  });
+});
+
+// What the person runs, run as they run it: Node takes the script as it is, and the check it writes
+// runs on its own, with nothing but the parser copied in beside it.
+describe("scripts/local-review.ts", () => {
+  const script = fileURLToPath(new URL("../../scripts/local-review.ts", import.meta.url));
+  const node = (args: string[], cwd?: string) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.skipIf(!process.features.typescript)("writes a folder whose check fails until the delivery is there, then passes", () => {
+    dir = mkdtempSync(join(tmpdir(), "local review "));
+    const folder = join(dir, "review o-r");
+    const wrote = node([script, "github.com/o/r", "--out", folder]);
+    expect(wrote.status, wrote.stderr).toBe(0);
+    expect(wrote.stdout).toContain(`cd '${folder}'`);
+    expect(readFileSync(join(folder, "TASK.md"), "utf8")).toContain("- `codex-2`: the red team.");
+
+    const missing = node([".review/check.mjs"], folder);
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain("findings.json is not there");
+
+    mkdirSync(join(folder, "deliverables"));
+    writeFileSync(join(folder, "deliverables", "findings.json"), delivery([finding]));
+    writeFileSync(join(folder, "deliverables", "report.md"), "# Report");
+    const passed = node([".review/check.mjs"], folder);
+    expect(passed.status, passed.stdout + passed.stderr).toBe(0);
+  });
+
+  it.skipIf(!process.features.typescript)("refuses a folder that is not empty, or not a folder", () => {
+    dir = mkdtempSync(join(tmpdir(), "local-review-"));
+    writeFileSync(join(dir, "file"), "");
+    for (const out of [dir, join(dir, "file")]) {
+      const refused = node([script, "o/r", "--out", out]);
+      expect(refused.status).toBe(1);
+      expect(refused.stderr).toContain("is not an empty folder");
+    }
   });
 });
