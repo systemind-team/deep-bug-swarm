@@ -33,6 +33,9 @@ disk.
   alias sharednet="node $PWD/packages/cli/bin/sharednet.js"
   ```
 
+  An alias holds only in the shell that defines it. Define it again in every terminal you use
+  below (2B uses two); without it, `sharednet` is whatever npm installed, which today is 0.1.17.
+
 - **A sign-in for the agents.** Codex uses `OPENAI_API_KEY`, or your Codex login on this machine
   (`codex login`). Claude Code uses `CLAUDE_CODE_OAUTH_TOKEN` (run `claude setup-token` once and
   export what it prints) or `ANTHROPIC_API_KEY`. The agents spend your plan or your key.
@@ -135,7 +138,8 @@ In the review's folder:
   then hands the proxy to every container it starts, the agents' included. Keep
   `host.docker.internal` in its `noProxy`, for a Room on your machine.
 - **Every Codex turn fails with `flagged for possible cybersecurity risk`**: the model refused a
-  goal about finding vulnerabilities. Choose another one with `--agent codex:<model>`.
+  goal about finding vulnerabilities. Choose another one with `--agent codex:<model>`; the runs
+  below used `codex:gpt-6-luna`.
 - **A Codex login is copied into each seat.** If a seat has to refresh it during the run, the login
   on your machine stops working and Codex asks you to sign in again. `OPENAI_API_KEY` avoids this.
 
@@ -144,9 +148,10 @@ In the review's folder:
 On 2026-12-10, both ways reviewed
 [systemind-team/review-pr-test](https://github.com/systemind-team/review-pr-test) (one source
 file with one planted bug) on a Mac, in Docker under Colima, with two Codex seats
-(`--agent codex:gpt-6-luna`, twice), `sharednet` built from sharednet-client's main (55bae09), and
-`--until 'after: 20m' --until 'budget: 3M tokens'`. The agents' image was the default one with
-Codex's apps and plugins turned off in `/etc/codex/config.toml`.
+(`--agent codex:gpt-6-luna`, twice), `sharednet` built from sharednet-client at 55bae09 (its
+default branch, `codex/bootstrap-base`), and `--until 'after: 20m' --until 'budget: 3M tokens'`.
+The agents' image was the default one with Codex's apps and plugins turned off in
+`/etc/codex/config.toml`, passed as `--image`.
 
 | | Room | Start to end | Tokens | Ended by |
 | --- | --- | ---: | ---: | --- |
