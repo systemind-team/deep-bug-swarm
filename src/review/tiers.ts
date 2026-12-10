@@ -5,9 +5,11 @@
  * `free` is how many reviews of that size an account is given. `open` is whether the size can be
  * started from this page today: 1,024 agents is opened account by account.
  *
- * 64 is the standard (SharedNet's decision of 2026-12-10). On the person's own Claude Code it is 64
- * seats on Opus, 52 reading and raising suspects and 12 proving them, for four hours: the most a
- * person's own agents run, and the team `src/swarm/api.ts` asks for (`OWN_MODELS`, `OWN_SEATS_MOST`).
+ * 64 is the standard (SharedNet's docs/decisions/2026-12-10-the-standard-64.md, proposed). On the
+ * person's own Claude Code it is 64 seats on Opus, 52 reading and raising suspects and 12 proving
+ * them, for four hours: the most a person's own agents run (`OWN_MODELS`, `OWN_SEATS_MOST`). This
+ * page asks for it only where SharedNet's own agents are not open to the account (`planFor`); where
+ * they are, a review of 64 is SharedNet's hosted team.
  */
 export type Tier = { agents: 16 | 64 | 128 | 1024; after: string; budget: string; free: number; open: boolean; for: string };
 
