@@ -112,7 +112,7 @@ claude mcp add --transport http sharednet https://www.sharednet.ai/api/mcp
 
 ## What it will not do
 
-- **Public GitHub repositories only.** The swarm API clones a repository without signing in. A private one is reviewed on [SharedNet Code Review](https://www.sharednet.ai/code-review) instead: install [SharedNet Review](https://github.com/apps/sharednet-review/installations/new), its GitHub App, on the repository (an owner or admin of it can), connect GitHub there, and the agents read it as you.
+- **Public GitHub repositories only.** The swarm API clones a repository without signing in. A private one is reviewed on [SharedNet Code Review](https://www.sharednet.ai/code-review) instead: install [SharedNet Review](https://github.com/apps/sharednet-review/installations/new), its GitHub App, on the repository (an owner or admin of it can), and connect GitHub there as someone who can read it. The swarm's machine then clones it with a read-only token for that repository alone, which no agent is given.
 - **Nothing is pushed.** The swarm opens no issue or pull request on its own; a fix is a patch until you send it.
 - **No deployed system is touched.** A proof runs on the swarm's machine against the code, not against anyone's server.
 - **The repository is read, not obeyed.** A file that tells an agent what to do is ignored, and reported.
