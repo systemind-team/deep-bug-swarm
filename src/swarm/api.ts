@@ -67,7 +67,8 @@ async function ask<T>(path: string, init: RequestInit | undefined, shape: (value
 const post = (body: unknown): RequestInit => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 export const readView = () => ask("", undefined, isView);
-export const planTeam = (goal: string, size: number, hosted: boolean) => ask("/plan", post({ goal, size, planner: "default", ...(hosted ? { hosted: true } : {}) }), isPlan);
+/** `kinds` narrows a team of the person's own agents to those harnesses; left out, the plan takes whichever are signed in. */
+export const planTeam = (goal: string, size: number, hosted: boolean, kinds?: readonly string[]) => ask("/plan", post({ goal, size, planner: "default", ...(hosted ? { hosted: true } : {}), ...(kinds ? { kinds } : {}) }), isPlan);
 export const startRun = (request: StartRequest) => ask("/runs", post(request), isRun);
 export const readRun = (key: string) => ask(`/runs/${encodeURIComponent(key)}`, undefined, isRun);
 export const stopRun = (key: string) => ask(`/runs/${encodeURIComponent(key)}`, { method: "DELETE" }, isRun);
@@ -129,34 +130,54 @@ export async function readTrace(key: string): Promise<TraceRead | null> {
 }
 
 /**
+ * The models a review's seats run on when they are the person's own, as SharedNet Review runs them
+ * (its `reviewConfig`). Codex on Luna: on a ChatGPT sign-in without cyber-permissive access, OpenAI
+ * refuses a review's brief on Sol, Terra and Astra at their first turn, and Luna answers. Claude
+ * Code on Opus, its strongest model on a Claude plan: the standard 64 is 64 such seats.
+ */
+export const OWN_MODELS: Readonly<Record<string, string>> = { codex: "gpt-6-luna", "claude-code": "opus" };
+
+/**
  * A planned team as a review runs it. The plan is the swarm's Auto mode, made for research: it
  * holds the team to the deep-research standard, whose ledger of sources has no place in a code
- * review, so that one option is left out. Everything else is the plan's.
+ * review, so that one option is left out. The person's own seats run on `OWN_MODELS`; a team on
+ * SharedNet's agents keeps its plan.
  */
 export function reviewConfig(planned: Wire, until: { after: string; budget: string }): Wire {
   const { standard: _standard, ...rest } = planned as Wire & { standard?: unknown };
   void _standard;
-  return { ...rest, until: { after: until.after, budget: until.budget, idle: null, count: null } } as Wire;
+  const seats = rest.hosted === true ? rest.seats : rest.seats.map((seat) => (OWN_MODELS[seat.kind] ? { ...seat, model: OWN_MODELS[seat.kind]! } : seat));
+  return { ...rest, seats, until: { after: until.after, budget: until.budget, idle: null, count: null } } as Wire;
 }
 
 /** A fix is small work: three builders and one red seat out of the planned team, for an hour at most. */
 export function fixConfig(planned: Wire): Wire {
-  const builders = planned.seats.filter((seat) => seat.role === "build").slice(0, 3);
-  const red = planned.seats.filter((seat) => seat.role === "red").slice(0, 1);
-  return { ...reviewConfig(planned, { after: "1h", budget: "10M" }), seats: [...builders, ...red] } as Wire;
+  const team = reviewConfig(planned, { after: "1h", budget: "10M" });
+  const builders = team.seats.filter((seat) => seat.role === "build").slice(0, 3);
+  const red = team.seats.filter((seat) => seat.role === "red").slice(0, 1);
+  return { ...team, seats: [...builders, ...red] } as Wire;
+}
+
+/** The most seats a review runs on the person's own agents: containers on one machine, 64 on SharedNet (its `LOCAL_SEATS.own`). */
+export const OWN_SEATS_MOST = 64;
+
+/** The person's own team: on Claude Code alone where it is signed in, else on whichever harness is. */
+async function planOwn(goal: string, size: number): Promise<Answer<{ config: Wire }>> {
+  const claude = await planTeam(goal, size, false, ["claude-code"]);
+  return claude.ok || claude.refusal.code !== "agent_not_signed_in" ? claude : planTeam(goal, size, false);
 }
 
 /**
  * A team for a goal, on SharedNet's own agents where the account has them, else on the person's
- * own Codex or Claude Code plan (as containers on one machine, so 32 seats at most). `hosted` says
+ * own Codex or Claude Code plan (as containers on one machine, so 64 seats at most). `hosted` says
  * which it was, so a fix of the same review asks for the same.
  */
 export async function planFor(goal: string, size: number, prefer: boolean | undefined): Promise<Answer<{ config: Wire; hosted: boolean }>> {
   const order = prefer === false ? [false, true] : [true, false];
   let first: Answer<{ config: Wire }> | null = null;
   for (const hosted of order) {
-    if (!hosted && size > 32) continue;
-    const plan = await planTeam(goal, size, hosted);
+    if (!hosted && size > OWN_SEATS_MOST) continue;
+    const plan = hosted ? await planTeam(goal, size, true) : await planOwn(goal, size);
     if (plan.ok) return { ok: true, value: { config: plan.value.config, hosted } };
     first ??= plan;
     // Only "this account has none of those agents" is worth asking the other way.
