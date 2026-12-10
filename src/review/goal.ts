@@ -1,5 +1,6 @@
-import { CATEGORIES, FINDINGS_FILE, REPORT_FILE, type Finding } from "./findings";
-import { parseRepo, repoSlug, repoUrl, type ReviewRepo } from "./repo";
+// With their extensions, so Node can run a script that writes a goal (scripts/local-review.ts).
+import { CATEGORIES, FINDINGS_FILE, REPORT_FILE, type Finding } from "./findings.ts";
+import { parseRepo, repoSlug, repoUrl, type ReviewRepo } from "./repo.ts";
 
 /**
  * The goals a Review gives a swarm, as Markdown a goal run takes: what to do, how this team

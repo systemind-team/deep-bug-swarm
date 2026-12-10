@@ -135,3 +135,21 @@ export function parseFindings(text: string): ParsedFindings {
   findings.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
   return { ok: true, review: { repository, commit, suspected: count(value.suspected), dismissed: count(value.dismissed), findings } };
 }
+
+/**
+ * What a review run on the person's own machine is checked against (`src/review/local.ts`), where
+ * SharedNet's judge is not: the lines of the review's goal that a program can check. Every finding
+ * must carry the impact and the cost the goal asks for, which `parseFindings` lets an older review
+ * go without, and the report must be there. Null when the delivery holds; otherwise what is missing.
+ */
+export function deliveryProblem(findingsText: string | null, reportText: string | null): string | null {
+  if (findingsText === null) return `deliverables/${FINDINGS_FILE} is not there`;
+  const parsed = parseFindings(findingsText);
+  if (!parsed.ok) return parsed.error;
+  for (const item of parsed.review.findings) {
+    if (!item.impact) return `${item.id}: impact needs both sentences, usually and here`;
+    if (!item.cost?.basis) return `${item.id}: cost needs its line, with one figure, and the basis of that figure`;
+  }
+  if (!reportText?.trim()) return `deliverables/${REPORT_FILE} is not there`;
+  return null;
+}
