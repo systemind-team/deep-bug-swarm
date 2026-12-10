@@ -74,6 +74,14 @@ pnpm typecheck
 pnpm build
 ```
 
+## Run a review on your own machine
+
+The swarm can also run on your machine: your own Codex or Claude Code, each in a Docker container, with the same goal. Its Room, where the agents talk, is kept either on SharedNet or on your machine, where nothing reaches SharedNet. [docs/local.md](docs/local.md) has both, step by step:
+
+```bash
+node scripts/local-review.ts github.com/owner/repo --agent codex --agent codex --out ../review-repo
+```
+
 ## How the site is built
 
 ```
