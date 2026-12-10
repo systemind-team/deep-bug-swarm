@@ -2,6 +2,7 @@
   "name": "deep-bug-swarm",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "A swarm of agents reads your whole repository, proves each bug with a failing test, and fixes them one at a time. Runs on SharedNet.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "packageManager": "pnpm@11.19.0",
