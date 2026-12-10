@@ -261,8 +261,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 .dbs-wrap { width: min(100%, 1180px); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
 .rv-brand { white-space: nowrap; }
 .rv-brand b { font-weight: 500; }
-.rv-page .rv-link, .rv-page .rv-note a, .rv-page .dbs-signin a:not(.btn), .rv-page .dbs-tiers a, .rv-page .dbs-source a:not(.btn) { color: var(--brand); }
-.rv-page .rv-link:hover, .rv-page .rv-note a:hover, .rv-page .dbs-signin a:not(.btn):hover, .rv-page .dbs-tiers a:hover, .rv-page .dbs-source a:not(.btn):hover { text-decoration: underline; }
+.rv-page .rv-link, .rv-page .rv-note a, .rv-page .dbs-signin a:not(.btn), .rv-page .dbs-tiers a, .rv-page .dbs-rules a, .rv-page .dbs-source a:not(.btn) { color: var(--brand); }
+.rv-page .rv-link:hover, .rv-page .rv-note a:hover, .rv-page .dbs-signin a:not(.btn):hover, .rv-page .dbs-tiers a:hover, .rv-page .dbs-rules a:hover, .rv-page .dbs-source a:not(.btn):hover { text-decoration: underline; }
 .rv-brand small a:hover { color: var(--ink); }
 .dbs-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; color: var(--soft); }
 .dbs-icon:hover { color: var(--ink); background: var(--link-hover); }
