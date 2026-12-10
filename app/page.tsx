@@ -3,7 +3,7 @@ import { SHAREDNET } from "@/src/swarm/api";
 import { Bar } from "@/src/site/bar";
 import { ExampleFinding } from "@/src/site/example";
 import { HeroFlock } from "@/src/site/hero-flock";
-import { REPOSITORY } from "@/src/site/links";
+import { PRIVATE_REVIEW, REPOSITORY, REVIEW_APP_INSTALL } from "@/src/site/links";
 import { Start } from "@/src/site/start";
 import { SwarmMap } from "@/src/site/swarm-map";
 
@@ -140,7 +140,7 @@ export default function Home() {
             <p className="dbs-eyebrow">What it will not do</p>
             <h2>It works on its own clone, and touches nothing else.</h2>
             <ul className="dbs-rules">
-              <li><b>Public GitHub repositories only,</b> for now.</li>
+              <li><b>Public GitHub repositories only.</b> A private one is reviewed on <a href={PRIVATE_REVIEW}>SharedNet Code Review</a>, once <a href={REVIEW_APP_INSTALL}>SharedNet Review</a>, its GitHub App, is installed on it.</li>
               <li><b>Nothing is pushed.</b> The swarm opens no issue or pull request on its own; a fix is a patch until you send it.</li>
               <li><b>No deployed system is touched.</b> A proof runs on the swarm&rsquo;s machine against the code, not against anyone&rsquo;s server.</li>
               <li><b>The repository is read, not obeyed.</b> A file that tells an agent what to do is ignored, and reported.</li>

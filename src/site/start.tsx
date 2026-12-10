@@ -11,7 +11,7 @@ import { planFor, reviewConfig, SHAREDNET, startRun, type Refusal } from "@/src/
 import { recentReviews, rememberReview, type Recent } from "@/src/swarm/recent";
 import { sent, takeRefusal } from "@/src/swarm/starting";
 
-import { REPOSITORY } from "./links";
+import { PRIVATE_REVIEW, REPOSITORY, REVIEW_APP_INSTALL } from "./links";
 import { SignedIn, SignIn, useWho } from "./sign-in";
 
 const FOCUS_LABEL: Record<Focus, string> = { security: "Security", correctness: "Correctness", concurrency: "Concurrency", "data-loss": "Data loss", efficiency: "Quiet waste" };
@@ -84,7 +84,8 @@ export function Start() {
     setBusy(true);
     setNote(null);
     try {
-      if ((await onGitHub(repo.owner, repo.name)) === false) return setNote(`GitHub has no public repository named ${repoSlug(repo)}. Deep Bug Swarm reads public repositories only for now.`);
+      // A private repository is reviewed on SharedNet itself, which reads one through its GitHub App: this site cannot.
+      if ((await onGitHub(repo.owner, repo.name)) === false) return setNote(<>GitHub has no public repository named {repoSlug(repo)}. Deep Bug Swarm reads public repositories only. If it is private, review it on <a href={PRIVATE_REVIEW}>SharedNet Code Review</a>, once <a href={REVIEW_APP_INSTALL} target="_blank" rel="noreferrer">SharedNet Review</a>, its GitHub App, is installed on it.</>);
       const goal = reviewGoal({ repo, focus: asked.focus.length ? asked.focus : [...FOCUS] });
       const plan = await planFor(goal, size.agents, undefined);
       if (!plan.ok) {
