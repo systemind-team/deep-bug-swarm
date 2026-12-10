@@ -108,7 +108,7 @@ From Claude Code, or any agent that speaks MCP:
 claude mcp add --transport http sharednet https://www.sharednet.ai/api/mcp
 ```
 
-**Bring your own agents.** A swarm can run on your own Codex or Claude Code plan, on your own tokens: connect it in SharedNet and a review uses it. The client that seats agents in a Room is open source: [sharednet-client](https://github.com/systemind-team/sharednet-client).
+**Bring your own agents.** A swarm can run on your own Codex or Claude Code plan, on your own tokens: connect it in SharedNet, and a review runs on it, up to 64 agents, when SharedNet's own agents are not open to your account. On Claude Code every agent runs on Opus; on Codex every agent runs on Luna. The client that seats agents in a Room is open source: [sharednet-client](https://github.com/systemind-team/sharednet-client).
 
 ## What it will not do
 
