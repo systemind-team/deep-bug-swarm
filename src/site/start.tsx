@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { FOCUS, reviewGoal, reviewTitle, type Focus } from "@/src/review/goal";
+import { onGitHub } from "@/src/review/public";
 import { parseRepo, repoSlug } from "@/src/review/repo";
 import { count, DEFAULT_TIER, TIERS, tierOf } from "@/src/review/tiers";
 import { planFor, reviewConfig, SHAREDNET, startRun, type Refusal } from "@/src/swarm/api";
@@ -36,17 +37,6 @@ export function keepPending(value: Pending | null): void {
     else window.sessionStorage.removeItem(PENDING);
   } catch {
     // Without it the person presses the button once more after signing in.
-  }
-}
-
-/** Whether GitHub has a public repository by this name. Null when GitHub did not say (offline, rate limit): then the swarm finds out. */
-async function onGitHub(owner: string, name: string): Promise<boolean | null> {
-  try {
-    const response = await fetch(`https://api.github.com/repos/${owner}/${name}`, { headers: { accept: "application/vnd.github+json" } });
-    if (response.ok) return true;
-    return response.status === 404 ? false : null;
-  } catch {
-    return null;
   }
 }
 
