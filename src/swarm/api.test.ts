@@ -63,4 +63,10 @@ describe("planning a review", () => {
     expect(large).toMatchObject({ ok: false, refusal: { code: "hosted_not_open" } });
     expect(asked).toEqual([expect.objectContaining({ size: 128, hosted: true })]);
   });
+
+  it("asks no other harness when Claude Code's plan is refused for anything but a missing sign-in", async () => {
+    reply(() => answer(401, { error: { code: "unauthenticated", message: "unauthenticated" } }));
+    expect(await planFor("# Code review: a/b", 16, false)).toMatchObject({ ok: false, refusal: { code: "unauthenticated" } });
+    expect(asked).toEqual([expect.objectContaining({ size: 16, kinds: ["claude-code"] })]);
+  });
 });
