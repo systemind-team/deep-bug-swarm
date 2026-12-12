@@ -1,4 +1,4 @@
-import { reviewGoal, type Focus } from "./goal.ts";
+import { reviewGoal, type Focus, type Lens } from "./goal.ts";
 import type { ReviewRepo } from "./repo.ts";
 import { DEFAULT_TIER, tierOf } from "./tiers.ts";
 
@@ -41,11 +41,11 @@ export function localSeats(agents: readonly string[]): LocalSeat[] {
 const named = (seats: readonly LocalSeat[]): string => seats.map((seat) => `\`${seat.name}\``).join(", ");
 
 /** The goal file: the review's goal as the site writes it, and who does what in this team. */
-export function localTask(input: { repo: ReviewRepo; focus?: readonly Focus[]; seats: readonly LocalSeat[] }): string {
+export function localTask(input: { repo: ReviewRepo; focus?: readonly Focus[]; lenses?: readonly Lens[]; cloned?: string; seats: readonly LocalSeat[] }): string {
   const builders = input.seats.filter((seat) => seat.role === "build");
   const red = input.seats.filter((seat) => seat.role === "red");
   return [
-    reviewGoal({ repo: input.repo, focus: input.focus }).trimEnd(),
+    reviewGoal({ repo: input.repo, focus: input.focus, lenses: input.lenses, cloned: input.cloned }).trimEnd(),
     "",
     "## This team",
     "",
@@ -61,7 +61,7 @@ export function localTask(input: { repo: ReviewRepo; focus?: readonly Focus[]; s
 /**
  * The `goal run` that starts the team, as words for a shell. The check runs when a seat says DONE and
  * not on a timer (`--check-every 1d`), as in a hosted run: a half-written delivery that happens to
- * parse must not end the review. The time and the tokens are the smallest size's.
+ * parse must not end the review. The time and the tokens are a size's: the smallest one unless another is given.
  */
 export function localCommand(seats: readonly LocalSeat[], until: { after: string; budget: string } = tierOf(DEFAULT_TIER)): string {
   const agents = seats.map((seat) => `--agent ${seat.driver}${seat.model ? `:${seat.model}` : ""}`);

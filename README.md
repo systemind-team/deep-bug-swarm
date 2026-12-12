@@ -39,20 +39,38 @@ The swarm also hands in `setup.sh`, the commands that install what the tests nee
 
 The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): `reviewGoal` and `fixGoal`. A judge checks each run against the `- [ ]` lines in those goals.
 
-## Four sizes
+## Three sizes
 
-Each size is a team we configured. You pick one and paste a link.
+Each size is a team we configured. You pick one and paste a link; the command below picks one by the repository's size when you do not.
 
-| Agents | For | Runs | Free |
-| ---: | --- | --- | --- |
-| **16** | A first pass on a library or a small service | up to 2 hours | first 4 reviews |
-| **64** | A whole product: every module gets several readers | up to 4 hours | first review |
-| **128** | A large codebase, read line by line | up to 8 hours | first review |
-| **1,024** | A monorepo, or a release that cannot go wrong | up to a day | on credits, by request |
+| Size | Agents | For | Runs | Free |
+| --- | ---: | --- | --- | --- |
+| **medium** | 32 | A library or a service, up to about 30,000 lines | up to 3 hours | first 2 reviews |
+| **high** | 64 | A whole product, up to about 300,000 lines | up to 4 hours | first review |
+| **pro** | 128 | A large codebase, read line by line | up to 8 hours | first review |
 
 The sizes are in [`src/review/tiers.ts`](src/review/tiers.ts).
 
-> **Research preview.** Until launch, a review also needs an access code on your SharedNet account, and the free reviews above are not counted yet. A 1,024-agent review is opened account by account: [ask for one](https://github.com/systemind-team/deep-bug-swarm/issues/new?title=A%201%2C024-agent%20review).
+> **Research preview.** Until launch, a review also needs an access code on your SharedNet account, and the free reviews above are not counted yet.
+
+## One command
+
+```bash
+node scripts/review.ts github.com/owner/repo                 # or a folder: ../my-app
+node scripts/review.ts ../my-app --tier high --where local --out ../review-my-app
+```
+
+| Option | Values | Default |
+| --- | --- | --- |
+| the repository | `github.com/owner/name`, or a folder on this machine (a git repository; its commit is reviewed) | |
+| `--tier` | `medium`, `high`, `pro` | by the repository's lines |
+| `--where` | `cloud`: on SharedNet, with `SHAREDNET_KEY`. `local`: in Docker here, with `sharednet goal run` | `cloud` when `SHAREDNET_KEY` is set |
+| `--agents` | in the cloud, `own` (your Codex or Claude Code plan, connected in SharedNet, on your tokens) or `hosted` (SharedNet's agents, on credits). Here they are always your own: `--driver codex\|claude-code`, `--model` | `own` |
+| `--focus`, `--lens` | `--focus security,correctness,…` narrows the review; `--lens ml` also reads it as machine-learning and research code (leaks, splits, off-by-one rewards and masks, metrics) | |
+| `--out` | the folder everything goes in | `review-<owner>-<name>` |
+| `--from` | a folder with an earlier delivery: run its proofs again, start no agents | |
+
+When the agents are done, every proof is run again outside the swarm (below), and the folder opens with `REVIEW.md`: each finding, worst first, with its file and line and whether its test failed again. The findings, the report, `setup.sh` and `verified.json` are next to it. `--dry-run` writes the goal and prints the team without starting it.
 
 ## Run it yourself
 
@@ -95,7 +113,7 @@ browser ─▶ /api/swarm/* ─┤
 - **The proxy** ([`app/api/swarm/[[...path]]/route.ts`](app/api/swarm/%5B%5B...path%5D%5D/route.ts)) is the only code that speaks to the swarm. It passes a fixed list of calls ([`src/swarm/paths.ts`](src/swarm/paths.ts)) and nothing else: plan a team, start a run, read it, stop it, read its files. It stores, logs and returns no credential.
 - **Public or not** ([`app/api/github/public/route.ts`](app/api/github/public/route.ts)). The swarm clones a repository without signing in, so the page first asks GitHub's API whether it is public. That API answers an address that has asked it 60 times in the hour with 403, whatever the repository; then the page asks this route, which asks git itself (`info/refs`, the first thing `git clone` asks) with no credential. Git's answer does not count against the 60.
 - **Signing in** ([`src/auth/oauth.ts`](src/auth/oauth.ts)). The site is a public OAuth client of SharedNet: no secret, PKCE on every sign-in, known by the address of its own client document (`/oauth/client.json`). The tokens are the person's and live in their browser as HttpOnly cookies. A signed-in person's calls go to SharedNet's swarm tools ([`src/swarm/tools.ts`](src/swarm/tools.ts)), the same doors as the HTTP routes.
-- **The review** ([`src/review/`](src/review)). The goals, the four sizes, and the parser for what a swarm delivers (`findings.json`).
+- **The review** ([`src/review/`](src/review)). The goals, the three sizes, and the parser for what a swarm delivers (`findings.json`).
 - **The picture** ([`src/site/repo-map.ts`](src/site/repo-map.ts)). The animation above: a canvas and no framework. It is an illustration with seeded events, not a recording of a run. [`/picture`](https://deep-bug-swarm.vercel.app/picture) shows it alone.
 
 A fix's key is derived from the review's key and the finding's id ([`src/review/fix-key.ts`](src/review/fix-key.ts)), the same way SharedNet's own Review does it, so a fix started on either site shows up on both.

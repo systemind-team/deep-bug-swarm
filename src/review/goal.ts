@@ -21,6 +21,16 @@ const FOCUS_TEXT: Record<Focus, string> = {
   efficiency: "quiet waste (nothing fails and nobody notices: the same work done many times over, a query or a remote call inside a loop, a cache that never hits, memory, storage or a queue that only grows, a retry that multiplies load, a check that is silently skipped)",
 };
 
+/**
+ * Ways of reading a repository that only some repositories need, asked for by name (`--lens ml` in
+ * scripts/review.ts) and never part of a review by default.
+ */
+export const LENSES = ["ml"] as const;
+export type Lens = (typeof LENSES)[number];
+const LENS_TEXT: Record<Lens, string> = {
+  ml: "Read it also as machine-learning and research code, where the worst bug gives a number that is silently wrong and nothing fails: evaluation on data the model trained on, or labels that leak into the inputs; a split, seed or shuffle that is not what the code or its config says; a loss, reward, return, advantage or mask off by one step, one sign or one axis; padding or end-of-episode positions counted as data; a metric averaged over the wrong axis or the wrong count; a gradient that never reaches a parameter, or reaches one meant to stay frozen; a config value that is read and never used; a resumed run whose optimizer state, schedule or step count is not the one it stopped with; results that change between runs where the code says they are deterministic. Prove these with a small test on tiny synthetic data that shows the wrong number next to the right one.",
+};
+
 export const FIX_PATCH_FILE = "fix.patch";
 export const FIX_NOTE_FILE = "fix.md";
 /** The words of the pull request a fix is sent as (`src/review/pull-request.ts`): line 1 its title, the rest its description. */
@@ -79,25 +89,38 @@ export const ROOM_WORDS = [
   "  Write a suspect's id exactly as its raiser wrote it every time you speak of it. One line raises or settles one suspect. Anything else you say needs no such word.",
 ] as const;
 
-export function reviewGoal(input: { repo: ReviewRepo; focus?: readonly Focus[] }): string {
+/** The owner a folder with no GitHub origin is reviewed under (scripts/review.ts): its goal names the folder, not an address. */
+export const LOCAL_OWNER = "local";
+
+/**
+ * `cloned` is the commit of a clone already in the workspace's `repo/`: a review of a folder on the
+ * person's own machine, or one made before the agents start. A folder with no GitHub origin is
+ * `local/<folder name>`.
+ */
+export function reviewGoal(input: { repo: ReviewRepo; focus?: readonly Focus[]; lenses?: readonly Lens[]; cloned?: string }): string {
   const { repo } = input;
   const focus = FOCUS.filter((item) => !input.focus || input.focus.includes(item));
+  const lenses = LENSES.filter((item) => input.lenses?.includes(item));
   const url = repoUrl(repo);
   const checkout = repo.ref ? ` then \`git -C ${CLONE_FOLDER} checkout ${repo.ref}\`` : "";
+  const clone = input.cloned
+    ? `- The repository is already cloned in \`${CLONE_FOLDER}/\` in the workspace, at commit \`${input.cloned}\`: nobody clones it again, and every file and line reported is at that commit. Install the dependencies so the repository's own tests run.`
+    : `- Clone the repository into \`${CLONE_FOLDER}/\` in the workspace (\`git clone ${url} ${CLONE_FOLDER}\`,${checkout || " on its default branch"}). One seat does this and says so in the Room; nobody clones a second copy. Write the full commit SHA in the Room: every file and line reported is at that commit. Install the dependencies so the repository's own tests run.`;
   return [
     `# Code review: ${repoSlug(repo)}`,
     "",
     "Find the real bugs in this repository that nobody is looking for, and prove each one with a test that fails.",
     "",
-    `Repository: ${url}`,
-    `Ref: ${repo.ref ?? "the default branch"}`,
+    input.cloned && repo.owner === LOCAL_OWNER ? `Repository: the folder \`${repo.name}\` on the machine of the person who asked, cloned for you` : `Repository: ${url}`,
+    `Ref: ${input.cloned ?? repo.ref ?? "the default branch"}`,
     "",
     "Look hardest for:",
     ...(focus.length ? focus : FOCUS).map((item) => `- ${FOCUS_TEXT[item]}`),
+    ...lenses.flatMap((item) => ["", LENS_TEXT[item]]),
     "",
     "## How to work",
     "",
-    `- Clone the repository into \`${CLONE_FOLDER}/\` in the workspace (\`git clone ${url} ${CLONE_FOLDER}\`,${checkout || " on its default branch"}). One seat does this and says so in the Room; nobody clones a second copy. Write the full commit SHA in the Room: every file and line reported is at that commit. Install the dependencies so the repository's own tests run.`,
+    clone,
     `- The seat that installs them writes the commands into \`deliverables/${SETUP_FILE}\`, as soon as they work: run with bash from the repository's root, in a fresh clone at that commit and with the network on, it installs everything the tests need and ends with one quick command that shows the test runner starts. Nothing may need the network after it: every proof runs after \`${SETUP_FILE}\` with the network cut. Whoever needs one more dependency for a proof adds it there.`,
     "- Nobody leads. Each builder says in the Room which directories or modules it takes, so that together the builders read the whole codebase and not only the files that look interesting. When you finish an area, say so and take one nobody has. Read the code itself: its entry points, what it trusts from outside, what it writes and deletes.",
     "- A builder that suspects a bug says so in the Room in one line: file, line, what goes wrong, and the input or timing that makes it go wrong. Append the same line to `suspects.md` in the workspace.",

@@ -52,8 +52,8 @@ describe("localCommand", () => {
     const command = localCommand(localSeats(["codex:gpt-6-luna", "codex:gpt-6-luna"]));
     expect(command).toContain("--agent codex:gpt-6-luna \\\n  --agent codex:gpt-6-luna");
     expect(command).toContain(`--until 'check: ${CHECK_COMMAND}'`);
-    expect(command).toContain("--until 'after: 2h'");
-    expect(command).toContain("--until 'budget: 50M tokens'");
+    expect(command).toContain("--until 'after: 3h'");
+    expect(command).toContain("--until 'budget: 100M tokens'");
     expect(command).toContain("--check-every 1d");
   });
 });

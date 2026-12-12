@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { FOCUS, reviewGoal, reviewTitle, type Focus } from "@/src/review/goal";
 import { onGitHub } from "@/src/review/public";
 import { parseRepo, repoSlug } from "@/src/review/repo";
-import { count, DEFAULT_TIER, TIERS, tierOf } from "@/src/review/tiers";
+import { DEFAULT_TIER, TIERS, tierLabel, tierOf } from "@/src/review/tiers";
 import { planFor, reviewConfig, SHAREDNET, startRun, type Refusal } from "@/src/swarm/api";
 import { recentReviews, rememberReview, type Recent } from "@/src/swarm/recent";
 import { sent, takeRefusal } from "@/src/swarm/starting";
@@ -133,7 +133,7 @@ export function Start() {
     if (busy) return;
     const repo = parseRepo(text);
     if (!repo) return setNote("Paste a public GitHub repository, like github.com/owner/name.");
-    if (!tier.open) return setNote(<>A review by {count(tier.agents)} agents runs on credits and is opened account by account for now. <a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one</a>, or start with 128.</>);
+    if (!tier.open) return setNote(<>A {tier.name} review is not open yet. <a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent(`A ${tier.name} review`)}`} target="_blank" rel="noreferrer">Ask for one</a>.</>);
     const asked: Pending = { repo: text, agents: tier.agents, focus: FOCUS.filter((item) => focus.has(item)) };
     setNote(null);
     if (!who) {
@@ -152,7 +152,7 @@ export function Start() {
         </div>
         <div className="dbs-pick">
           <span className="seg" role="group" aria-label="Agents">
-            {TIERS.map((item) => <button key={item.agents} type="button" aria-pressed={agents === item.agents} onClick={() => setAgents(item.agents)}>{count(item.agents)}</button>)}
+            {TIERS.map((item) => <button key={item.agents} type="button" aria-pressed={agents === item.agents} onClick={() => setAgents(item.agents)}>{tierLabel(item)}</button>)}
           </span>
           <span>agents · {tier.free > 0 ? `${tier.free === 1 ? "your first one is" : `your first ${tier.free} are`} free` : "on credits"}</span>
           <details className="dbs-more">

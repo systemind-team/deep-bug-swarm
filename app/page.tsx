@@ -1,4 +1,4 @@
-import { count, TIERS } from "@/src/review/tiers";
+import { count, tierTitle, TIERS } from "@/src/review/tiers";
 import { SHAREDNET } from "@/src/swarm/api";
 import { Bar } from "@/src/site/bar";
 import { ExampleFinding } from "@/src/site/example";
@@ -7,12 +7,12 @@ import { REPOSITORY } from "@/src/site/links";
 import { Start } from "@/src/site/start";
 import { SwarmMap } from "@/src/site/swarm-map";
 
-const HOURS: Record<string, string> = { "2h": "up to 2 hours", "4h": "up to 4 hours", "8h": "up to 8 hours", "24h": "up to a day" };
+const HOURS: Record<string, string> = { "3h": "up to 3 hours", "4h": "up to 4 hours", "8h": "up to 8 hours" };
 
 /**
  * One promise: paste a repository, and a swarm finds its hard, real bugs, proves each one with a
  * test that fails, and fixes them one at a time. The first page is that promise and one field.
- * Below it: the swarm at work, the four sizes it comes in, what comes back, and the site's own source.
+ * Below it: the swarm at work, the three sizes it comes in, what comes back, and the site's own source.
  */
 export default function Home() {
   return (
@@ -42,20 +42,20 @@ export default function Home() {
 
         <section className="dbs-section" id="sizes">
           <div className="dbs-wrap">
-            <p className="dbs-eyebrow">Four sizes</p>
-            <h2>Up to 1,024 agents, when the code is worth it.</h2>
+            <p className="dbs-eyebrow">Three sizes</p>
+            <h2>Medium, high, pro: 32, 64 or 128 agents.</h2>
             <p className="sub">A larger swarm puts more readers on every file and tries more ways to break each suspect before it is called a bug or let go. Each size is a team we configured: which models sit in which seats, how many of them are red team, how long they may work. You pick the size and paste a link.</p>
-            <div className="dbs-tiers" role="table" aria-label="The four sizes of a review">
+            <div className="dbs-tiers" role="table" aria-label="The three sizes of a review">
               {TIERS.map((tier) => (
                 <div key={tier.agents} role="row">
-                  <span className="n" role="cell">{count(tier.agents)}<small>agents</small></span>
+                  <span className="n" role="cell">{count(tier.agents)}<small>agents · {tierTitle(tier)}</small></span>
                   <p role="cell">{tier.for}</p>
                   <span className="t" role="cell">{HOURS[tier.after]}</span>
                   <span className={tier.free ? "f" : "f paid"} role="cell">{tier.free ? `${tier.free === 1 ? "First review" : `First ${tier.free} reviews`} free` : "On credits, by request"}</span>
                 </div>
               ))}
             </div>
-            <p className="dbs-fine">Free reviews are counted per SharedNet account. Research preview: until launch, a review also needs an access code on that account, and 1,024 agents is opened account by account. <a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one.</a></p>
+            <p className="dbs-fine">Free reviews are counted per SharedNet account. Research preview: until launch, a review also needs an access code on that account.</p>
           </div>
         </section>
 
