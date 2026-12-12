@@ -96,6 +96,11 @@ describe("scripts/local-review.ts", () => {
     mkdirSync(join(folder, "deliverables"));
     writeFileSync(join(folder, "deliverables", "findings.json"), delivery([finding]));
     writeFileSync(join(folder, "deliverables", "report.md"), "# Report");
+    const noSetup = node([".review/check.mjs"], folder);
+    expect(noSetup.status).toBe(1);
+    expect(noSetup.stdout).toContain("setup.sh is not there");
+
+    writeFileSync(join(folder, "deliverables", "setup.sh"), "pnpm install --frozen-lockfile\n");
     const passed = node([".review/check.mjs"], folder);
     expect(passed.status, passed.stdout + passed.stderr).toBe(0);
   });
