@@ -115,16 +115,51 @@ In the review's folder:
 | --- | --- |
 | `deliverables/findings.json` | the proved bugs, in the shape the site shows |
 | `deliverables/report.md` | what was read, the counts of suspected, proved and dismissed, and why each finding matters |
+| `deliverables/setup.sh` | the commands that install what the tests need, from a fresh clone |
 | `suspects.md` | every suspect raised, and why each dismissed one was |
 | `repo/` | the clone the team reviewed |
 | `runs/rom_…/` | the run's record: `room.ndjson` (every line), `checks.ndjson`, `episode.json` (who did what, tokens), `workspace.git` (the folder at each change), `agents/<seat>/` (each agent's own trace) |
+
+## 4. Run every proof again
+
+The agents say each proof failed. To see it fail yourself, outside the swarm, run from this
+repository (Node 22.18 or newer, and Docker):
+
+```sh
+node scripts/verify.ts --findings <folder>/deliverables/findings.json \
+  --setup <folder>/deliverables/setup.sh --repo <folder>/repo --out <folder>/verified.json
+```
+
+It starts one fresh container (`--image`, by default the agents' image `sharednet-goal-agents:1`),
+puts the repository in it at the reviewed commit (`--repo` is a folder or a git URL; without it, the
+URL in `findings.json`), and runs `setup.sh` with the network on. Then it cuts the network, and for
+each finding resets the tree, applies the proof's patch and runs its command, `--timeout` seconds at
+most (300). It writes `verified.json` and prints one line per finding:
+
+| Verdict | What happened |
+| --- | --- |
+| `reproduced` | the patch applied and the command failed: the bug shows |
+| `not_reproduced` | the patch applied and the command passed |
+| `patch_failed` | the patch does not apply to the reviewed commit |
+| `timeout` | the command ran out of time |
+| `not_runnable` | the command could not start (exit 126 or 127) |
+| `unverifiable` | `setup.sh` failed, so nothing was run |
+
+A failed setup makes every finding `unverifiable`, never `reproduced`: in a broken environment every
+test fails, and a check that only looks for failures would confirm them all. A proof whose patch
+also changes files that are not tests is still run, and named at the end: its failure may come from
+what the patch changed, so read it.
+
+The first review on SharedNet (28 findings in sharednet-client at 55bae09) verified this way, with a
+two-line `setup.sh` (`corepack pnpm install --frozen-lockfile`), in 25 seconds: all 28 reproduced.
 
 ## How this differs from a review on the site
 
 - **No judge.** On the site, a judge on SharedNet reads the delivery against every `- [ ]` line
   of the goal. Here the check is a program: it holds the delivery to what a program can see
   (valid JSON, a full commit SHA, a file, a line, a quoted excerpt, a proof, an impact and a cost
-  for every finding, and a report). Whether a proof really shows the bug is yours to read.
+  for every finding, and a report). Whether a proof really fails, `scripts/verify.ts` tells
+  (above); whether it shows the bug the finding describes is yours to read.
 - **You choose the team.** The site plans a team for its four sizes. Here each `--agent` is a
   seat, all on one machine, and the machine is the limit.
 - **The site does not show it.** A local review has no page on the site, and no Fix button. Its

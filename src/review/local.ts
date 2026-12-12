@@ -53,7 +53,7 @@ export function localTask(input: { repo: ReviewRepo; focus?: readonly Focus[]; s
     "",
     `- ${named(builders)}: ${builders.length > 1 ? "builders. Divide the codebase between you" : "the builder. Take the whole codebase"}, read it and raise suspects, as above.`,
     `- ${named(red)}: the red team. Build nothing: take each suspect and make it fail in a test, or dismiss it, as above. When every suspect is settled and both files are in \`deliverables/\`, post DONE as a message of its own.`,
-    `- DONE runs \`${CHECK_COMMAND}\`, which reads \`deliverables/findings.json\` and \`deliverables/report.md\` the way the Deep Bug Swarm page reads them. If it fails, \`runner\` says why in the Room: fix that, then post DONE again. Leave \`${CHECK_FOLDER}/\` as it is.`,
+    `- DONE runs \`${CHECK_COMMAND}\`, which reads \`deliverables/findings.json\`, \`deliverables/report.md\` and \`deliverables/setup.sh\` the way the Deep Bug Swarm page reads them. If it fails, \`runner\` says why in the Room: fix that, then post DONE again. Leave \`${CHECK_FOLDER}/\` as it is.`,
     "",
   ].join("\n");
 }
@@ -89,10 +89,12 @@ const read = (name) => {
     return null;
   }
 };
-const problem = deliveryProblem(read("findings.json"), read("report.md"));
+const setup = read("setup.sh");
+const problem = deliveryProblem(read("findings.json"), read("report.md")) ??
+  (setup?.trim() ? null : "deliverables/setup.sh is not there: the commands that install what the tests need, from a fresh clone");
 if (problem) {
   console.log(\`Not done yet: \${problem}.\`);
   process.exit(1);
 }
-console.log("deliverables/findings.json and deliverables/report.md are in the shape the review asks for.");
+console.log("deliverables/findings.json, report.md and setup.sh are in the shape the review asks for. Run every proof again, offline: node scripts/verify.ts in deep-bug-swarm.");
 `;

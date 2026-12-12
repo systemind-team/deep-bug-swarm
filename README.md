@@ -35,6 +35,8 @@ Deep Bug Swarm is one use of [SharedNet Swarm](https://sharednet.ai), a runtime 
 
 Every finding comes with its file and line, the test that fails and its output, and one sentence with one figure on what the bug costs while nobody fixes it.
 
+The swarm also hands in `setup.sh`, the commands that install what the tests need. [`scripts/verify.ts`](scripts/verify.ts) runs every proof again outside the swarm: a fresh container, the reviewed commit, `setup.sh`, the network cut, the patch, the command. A finding counts when its test fails there ([docs/local.md](docs/local.md#4-run-every-proof-again)).
+
 The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): `reviewGoal` and `fixGoal`. A judge checks each run against the `- [ ]` lines in those goals.
 
 ## Four sizes
