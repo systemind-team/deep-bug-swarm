@@ -160,7 +160,7 @@ two-line `setup.sh` (`corepack pnpm install --frozen-lockfile`), in 25 seconds: 
   (valid JSON, a full commit SHA, a file, a line, a quoted excerpt, a proof, an impact and a cost
   for every finding, and a report). Whether a proof really fails, `scripts/verify.ts` tells
   (above); whether it shows the bug the finding describes is yours to read.
-- **You choose the team.** The site plans a team for its four sizes. Here each `--agent` is a
+- **You choose the team.** The site plans a team for its three sizes. Here each `--agent` is a
   seat, all on one machine, and the machine is the limit.
 - **The site does not show it.** A local review has no page on the site, and no Fix button. Its
   findings are in the folder.
