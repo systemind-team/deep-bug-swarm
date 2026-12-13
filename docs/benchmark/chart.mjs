@@ -110,11 +110,12 @@ ${out.join("\n")}
 
 function table(set) {
   const fraction = (pair) => (pair ? `${pair[0]}/${pair[1]}` : "not measured");
-  const share = (pair) => (pair && pair[1] > 0 ? `${fraction(pair)} = ${percent(pair[0] / pair[1])}` : fraction(pair));
+  // A figure stays on one line in a narrow column: the spaces in it do not break.
+  const share = (pair) => (pair && pair[1] > 0 ? `${percent(pair[0] / pair[1])}&nbsp;(${fraction(pair)})` : fraction(pair));
   const lines = [
     "| | Ran on | Known bugs found | Findings | Judged real | \"High\" security judged wrong | Time | Tokens | Cost |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
-    ...set.rows.map((row) => `| ${row.group === "this" ? `**${row.name}, ${row.detail}**` : `${row.name}, ${row.detail}`} | ${row.scope ?? "all"} | ${share(row.found)} | ${row.findings ?? ""} | ${share(row.real)} | ${fraction(row.highSecurityWrong)} | ${row.minutes ? `${row.minutes} min` : ""} | ${row.tokens ?? ""} | ${typeof row.usd === "number" ? `$${row.usd.toFixed(2)}` : ""} |`),
+    ...set.rows.map((row) => `| ${row.group === "this" ? `**${row.name}, ${row.detail}**` : `${row.name}, ${row.detail}`} | ${row.scope ?? "all"} | ${share(row.found)} | ${row.findings ?? ""} | ${share(row.real)} | ${fraction(row.highSecurityWrong)} | ${row.minutes ? `${row.minutes}&nbsp;min` : ""} | ${row.tokens ?? ""} | ${typeof row.usd === "number" ? `$${row.usd.toFixed(2)}` : ""} |`),
   ];
   return lines.join("\n");
 }

@@ -59,12 +59,12 @@ Time, tokens and cost are medians per run, at list prices. Every row is one run 
 <!-- table:dev -->
 | | Ran on | Known bugs found | Findings | Judged real | "High" security judged wrong | Time | Tokens | Cost |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Deep Bug Swarm, this version** | 7 of 8 repositories | 18/174 = 10% | 83 | 46/58 = 79% | 0/1 | 28 min | 5.4M | $1.83 |
-| Deep Bug Swarm, goal of 12-10 | 4 of 8 repositories | 6/88 = 7% | 69 | 28/47 = 60% | 0/0 | 30 min | 4.5M | $1.76 |
-| SharedNet Review, goal before 12-12 | 6 of 8 repositories | 13/140 = 9% | 165 | 48/81 = 59% | 8/9 | 36 min | 6.0M | $2.40 |
-| Single agent, gpt-6-luna | 4 of 8 repositories | 1/88 = 1% | 7 | 4/7 = 57% | 0/0 | 12 min | 0.1M | $0.04 |
-| Semgrep CE, p/default rules | 4 of 8 repositories | 0/88 = 0% | 91 | 5/74 = 7% | 17/17 | <1 min | 0 | $0.00 |
-| OpenAI Codex Security, gpt-6-luna | ioredis only | 0/13 = 0% | 8 | 2/8 = 25% | 4/4 | 47 min | 3.3M | $0.95 |
+| **Deep Bug Swarm, this version** | 7 of 8 repositories | 10%&nbsp;(18/174) | 83 | 79%&nbsp;(46/58) | 0/1 | 28&nbsp;min | 5.4M | $1.83 |
+| Deep Bug Swarm, goal of 12-10 | 4 of 8 repositories | 7%&nbsp;(6/88) | 69 | 60%&nbsp;(28/47) | 0/0 | 30&nbsp;min | 4.5M | $1.76 |
+| SharedNet Review, goal before 12-12 | 6 of 8 repositories | 9%&nbsp;(13/140) | 165 | 59%&nbsp;(48/81) | 8/9 | 36&nbsp;min | 6.0M | $2.40 |
+| Single agent, gpt-6-luna | 4 of 8 repositories | 1%&nbsp;(1/88) | 7 | 57%&nbsp;(4/7) | 0/0 | 12&nbsp;min | 0.1M | $0.04 |
+| Semgrep CE, p/default rules | 4 of 8 repositories | 0%&nbsp;(0/88) | 91 | 7%&nbsp;(5/74) | 17/17 | <1&nbsp;min | 0 | $0.00 |
+| OpenAI Codex Security, gpt-6-luna | ioredis only | 0%&nbsp;(0/13) | 8 | 25%&nbsp;(2/8) | 4/4 | 47&nbsp;min | 3.3M | $0.95 |
 <!-- /table:dev -->
 
 On the same 6 repositories, this version against SharedNet Review's goal before 2026-12-12:
@@ -73,7 +73,7 @@ On the same 6 repositories, this version against SharedNet Review's goal before 
 | --- | ---: | ---: |
 | Known bugs found | 15/140 | 13/140 |
 | Findings | 67 | 165 |
-| Judged real | 44/50 = 88% (95% interval 76–94%) | 48/81 = 59% (48–69%) |
+| Judged real | 88%&nbsp;(44/50), 95% interval 76–94% | 59%&nbsp;(48/81), 48–69% |
 | "High" security judged wrong | 0/1 | 8/9 |
 | Median cost per run | $1.83 | $2.40 |
 
@@ -82,11 +82,11 @@ On the same 6 repositories, this version against SharedNet Review's goal before 
 <!-- table:held-out -->
 | | Ran on | Known bugs found | Findings | Judged real | "High" security judged wrong | Time | Tokens | Cost |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Deep Bug Swarm, this version** | vfox only | 12/40 = 30% | 38 | 11/12 = 92% | 1/3 | 31 min | 11.3M | $48.19 |
-| SharedNet Review, goal before 12-12 | vfox only | 9/40 = 23% | 38 | 11/15 = 73% | 4/6 | 22 min | 6.2M | $25.95 |
-| Single agent, gpt-6-luna | 3 of 4 repositories | 0/130 = 0% | 5 | 3/5 = 60% | 0/1 | 6 min | 0.1M | $0.04 |
-| Semgrep CE, p/default rules | 4 of 4 repositories | 1/175 = 1% | 792 | 3/100 = 3% | 28/29 | <1 min | 0 | $0.00 |
-| OpenAI Codex Security, gpt-6-luna | nginx-ui only | 3/45 = 7% | 12 | 8/12 = 67% | 2/5 | 48 min | 5.3M | $1.83 |
+| **Deep Bug Swarm, this version** | vfox only | 30%&nbsp;(12/40) | 38 | 92%&nbsp;(11/12) | 1/3 | 31&nbsp;min | 11.3M | $48.19 |
+| SharedNet Review, goal before 12-12 | vfox only | 23%&nbsp;(9/40) | 38 | 73%&nbsp;(11/15) | 4/6 | 22&nbsp;min | 6.2M | $25.95 |
+| Single agent, gpt-6-luna | 3 of 4 repositories | 0%&nbsp;(0/130) | 5 | 60%&nbsp;(3/5) | 0/1 | 6&nbsp;min | 0.1M | $0.04 |
+| Semgrep CE, p/default rules | 4 of 4 repositories | 1%&nbsp;(1/175) | 792 | 3%&nbsp;(3/100) | 28/29 | <1&nbsp;min | 0 | $0.00 |
+| OpenAI Codex Security, gpt-6-luna | nginx-ui only | 7%&nbsp;(3/45) | 12 | 67%&nbsp;(8/12) | 2/5 | 48&nbsp;min | 5.3M | $1.83 |
 <!-- /table:held-out -->
 
 ## What these numbers do not show
