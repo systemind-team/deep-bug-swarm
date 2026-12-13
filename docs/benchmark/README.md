@@ -44,7 +44,7 @@ For each public repository:
 
 ## The tools
 
-- **Deep Bug Swarm, this version.** The goal in [`src/review/goal.ts`](../../src/review/goal.ts), the same goal SharedNet Review has run since 2026-12-12. On dev, 16 agents, all gpt-6-luna, with the smallest size's limits (2 hours, 50M tokens). On held-out, SharedNet's production hosted 16-agent team, the one `POST /api/prometheus/goal-mode/plan` returns for `"hosted": true, "size": 16`.
+- **Deep Bug Swarm, this version.** The goal SharedNet Review has run since 2026-12-12, which [`src/review/goal.ts`](../../src/review/goal.ts) now sends. On dev, 16 agents, all gpt-6-luna, with the smallest size's limits (2 hours, 50M tokens). On held-out, SharedNet's production hosted 16-agent team, the one `POST /api/prometheus/goal-mode/plan` returns for `"hosted": true, "size": 16`.
 - **Earlier versions of this swarm.** The same teams with the goal this repository sent on 2026-12-10, and with SharedNet Review's goal before 2026-12-12.
 - **Single agent.** One gpt-6-luna Codex agent given the same goal.
 - **Semgrep CE** 1.189, with the `p/default` rules.
