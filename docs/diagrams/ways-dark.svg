@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 351" width="900" height="351" role="img" aria-labelledby="title desc">
+<title id="title">Ways to run a review</title>
+<desc id="desc">The website, your own copy of the site, the swarm API and your coding agent all run the review on SharedNet's machines, with 16 agents or more in one Room, SharedNet's or your own. scripts/local-review.ts runs it in Docker on your machine, with your own Codex or Claude Code, and the Room on SharedNet or local. Both deliver findings.json and report.md: every bug with a failing test.</desc>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+.m { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+.t { font-size: 14px; font-weight: 600; fill: #f0f6fc; }
+.t.m { font-size: 13px; }
+.t.a { font-weight: 500; fill: #9198a1; }
+.d { font-size: 12.5px; fill: #9198a1; }
+.d.m { font-size: 12px; }
+.f { font-size: 13px; font-weight: 600; fill: #9198a1; }
+.l { font-size: 12px; fill: #768390; }
+</style>
+<rect x="0.5" y="0.5" width="260" height="58" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="14.5" y="23" class="t">The website</text>
+<text x="14.5" y="43" class="d">deep-bug-swarm.vercel.app</text>
+<rect x="0.5" y="70.5" width="260" height="58" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="14.5" y="93" class="t">Your copy of the site</text>
+<text x="14.5" y="113" class="d">pnpm dev, with an API key</text>
+<rect x="0.5" y="140.5" width="260" height="58" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="14.5" y="163" class="t">The swarm API</text>
+<text x="14.5" y="183" class="d m">POST …/goal-mode/runs</text>
+<rect x="0.5" y="210.5" width="260" height="58" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="14.5" y="233" class="t">Your coding agent</text>
+<text x="14.5" y="253" class="d">MCP, or sharednet.ai/swarm.md</text>
+<rect x="0.5" y="280.5" width="260" height="58" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="14.5" y="303" class="t">Your machine</text>
+<text x="14.5" y="323" class="d m">scripts/local-review.ts</text>
+<rect x="330.5" y="94.5" width="260" height="80" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="344.5" y="119.5" class="t">SharedNet's machines</text>
+<text x="344.5" y="139.5" class="d">16 agents or more in one Room:</text>
+<text x="344.5" y="156.5" class="d">SharedNet's agents, or your own</text>
+<rect x="330.5" y="269.5" width="260" height="80" fill="none" stroke="#4d5561" stroke-width="1"/>
+<text x="344.5" y="294.5" class="t">Docker on your machine</text>
+<text x="344.5" y="314.5" class="d">your own Codex or Claude Code;</text>
+<text x="344.5" y="331.5" class="d">the Room on SharedNet or local</text>
+<rect x="660.5" y="182.5" width="239" height="80" fill="none" stroke="#4493f0" stroke-width="1.5"/>
+<text x="674.5" y="207.5" class="t m">findings.json</text>
+<text x="674.5" y="227.5" class="d m">report.md</text>
+<text x="674.5" y="244.5" class="d">every bug with a failing test</text>
+<line x1="261" y1="29.5" x2="296" y2="29.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="261" y1="99.5" x2="296" y2="99.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="261" y1="169.5" x2="296" y2="169.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="261" y1="239.5" x2="296" y2="239.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="296" y1="29.5" x2="296" y2="239.5" stroke="#6e7681" stroke-width="1"/>
+<polyline points="296,134.5 330,134.5" fill="none" stroke="#6e7681" stroke-width="1"/>
+<polygon points="330,134.5 323.7,131.5 323.7,137.5" fill="#6e7681"/>
+<polyline points="261,309.5 330,309.5" fill="none" stroke="#6e7681" stroke-width="1"/>
+<polygon points="330,309.5 323.7,306.5 323.7,312.5" fill="#6e7681"/>
+<line x1="591" y1="134.5" x2="625" y2="134.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="591" y1="309.5" x2="625" y2="309.5" stroke="#6e7681" stroke-width="1"/>
+<line x1="625" y1="134.5" x2="625" y2="309.5" stroke="#6e7681" stroke-width="1"/>
+<polyline points="625,222.5 660,222.5" fill="none" stroke="#6e7681" stroke-width="1"/>
+<polygon points="660,222.5 653.7,219.5 653.7,225.5" fill="#6e7681"/>
+</svg>

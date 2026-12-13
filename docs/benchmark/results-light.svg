@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 870" width="900" height="870" role="img" aria-labelledby="title desc">
+<title id="title">Known bugs found and findings judged real, by tool</title>
+<desc id="desc">Dev set: Deep Bug Swarm (this version, 7 of 8 repositories) found 18 of 174, 46 of 58 judged real; Deep Bug Swarm (goal of 12-10, 4 of 8 repositories) found 6 of 88, 28 of 47 judged real; SharedNet Review (goal before 12-12, 6 of 8 repositories) found 13 of 140, 48 of 81 judged real; Single agent (gpt-6-luna, 4 of 8 repositories) found 1 of 88, 4 of 7 judged real; Semgrep CE (p/default rules, 4 of 8 repositories) found 0 of 88, 5 of 74 judged real; OpenAI Codex Security (gpt-6-luna, ioredis only) found 0 of 13, 2 of 8 judged real. Held-out set: Deep Bug Swarm (this version, vfox only) found 12 of 40, 11 of 12 judged real; SharedNet Review (goal before 12-12, vfox only) found 9 of 40, 11 of 15 judged real; Single agent (gpt-6-luna, 3 of 4 repositories) found 0 of 130, 3 of 5 judged real; Semgrep CE (p/default rules, 4 of 4 repositories) found 1 of 175, 3 of 100 judged real; OpenAI Codex Security (gpt-6-luna, nginx-ui only) found 3 of 45, 8 of 12 judged real.</desc>
+<style>
+text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.h { font-size: 17px; font-weight: 600; fill: #1f2328; }
+.c { font-size: 14px; font-weight: 600; fill: #1f2328; }
+.n { font-size: 14.5px; font-weight: 500; fill: #1f2328; }
+.b { font-weight: 700; }
+.d { font-size: 13px; font-weight: 400; fill: #59636e; }
+.v { font-size: 13.5px; font-weight: 600; fill: #1f2328; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+.s { font-size: 13px; fill: #59636e; }
+.f { font-size: 12px; font-weight: 400; fill: #818b98; }
+</style>
+<rect x="0" y="4" width="10" height="10" fill="#2a78d6"/>
+<text x="16" y="13" class="s">This version</text>
+<rect x="120.80000000000001" y="4" width="10" height="10" fill="#86b6ef"/>
+<text x="136.8" y="13" class="s">Earlier versions of this swarm</text>
+<rect x="356.8" y="4" width="10" height="10" fill="#7d838a"/>
+<text x="372.8" y="13" class="s">Other tools</text>
+<text x="0" y="60" class="h">Dev set</text>
+<text x="0" y="82" class="s">8 repositories used while designing the review · swarms of 16 agents on gpt-6-luna · one run per repository</text>
+<text x="300" y="116" class="c">Known bugs found</text>
+<text x="300" y="133" class="f">recall · higher is better</text>
+<text x="610" y="116" class="c">Findings judged real</text>
+<text x="610" y="133" class="f">precision · higher is better</text>
+<line x1="300" y1="162" x2="300" y2="438" stroke="#c3c8ce" stroke-width="1"/>
+<text x="300" y="156" class="f" text-anchor="start">0%</text>
+<line x1="347.5" y1="162" x2="347.5" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="347.5" y="156" class="f" text-anchor="middle">10%</text>
+<line x1="395" y1="162" x2="395" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="395" y="156" class="f" text-anchor="middle">20%</text>
+<line x1="442.5" y1="162" x2="442.5" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="442.5" y="156" class="f" text-anchor="middle">30%</text>
+<line x1="490" y1="162" x2="490" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="490" y="156" class="f" text-anchor="middle">40%</text>
+<line x1="610" y1="162" x2="610" y2="438" stroke="#c3c8ce" stroke-width="1"/>
+<text x="610" y="156" class="f" text-anchor="start">0%</text>
+<line x1="657.5" y1="162" x2="657.5" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="657.5" y="156" class="f" text-anchor="middle">25%</text>
+<line x1="705" y1="162" x2="705" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="705" y="156" class="f" text-anchor="middle">50%</text>
+<line x1="752.5" y1="162" x2="752.5" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="752.5" y="156" class="f" text-anchor="middle">75%</text>
+<line x1="800" y1="162" x2="800" y2="438" stroke="#e8eaed" stroke-width="1"/>
+<text x="800" y="156" class="f" text-anchor="middle">100%</text>
+<text x="0" y="183.5" class="n b">Deep Bug Swarm<tspan class="d" dx="6">this version</tspan></text>
+<text x="0" y="200" class="f">7 of 8 repositories</text>
+<rect x="300" y="173" width="49.1" height="12" fill="#2a78d6"/>
+<text x="355.1" y="183.5" class="v">10%<tspan class="f" dx="6">18/174</tspan></text>
+<rect x="610" y="173" width="150.7" height="12" fill="#2a78d6"/>
+<text x="766.7" y="183.5" class="v">79%<tspan class="f" dx="6">46/58</tspan></text>
+<line x1="0" y1="208" x2="900" y2="208" stroke="#e8eaed" stroke-width="1"/>
+<text x="0" y="229.5" class="n">Deep Bug Swarm<tspan class="d" dx="6">goal of 12-10</tspan></text>
+<text x="0" y="246" class="f">4 of 8 repositories</text>
+<rect x="300" y="219" width="32.4" height="12" fill="#86b6ef"/>
+<text x="338.4" y="229.5" class="v">7%<tspan class="f" dx="6">6/88</tspan></text>
+<rect x="610" y="219" width="113.2" height="12" fill="#86b6ef"/>
+<text x="729.2" y="229.5" class="v">60%<tspan class="f" dx="6">28/47</tspan></text>
+<text x="0" y="275.5" class="n">SharedNet Review<tspan class="d" dx="6">goal before 12-12</tspan></text>
+<text x="0" y="292" class="f">6 of 8 repositories</text>
+<rect x="300" y="265" width="44.1" height="12" fill="#86b6ef"/>
+<text x="350.1" y="275.5" class="v">9%<tspan class="f" dx="6">13/140</tspan></text>
+<rect x="610" y="265" width="112.6" height="12" fill="#86b6ef"/>
+<text x="728.6" y="275.5" class="v">59%<tspan class="f" dx="6">48/81</tspan></text>
+<line x1="0" y1="300" x2="900" y2="300" stroke="#e8eaed" stroke-width="1"/>
+<text x="0" y="321.5" class="n">Single agent<tspan class="d" dx="6">gpt-6-luna</tspan></text>
+<text x="0" y="338" class="f">4 of 8 repositories</text>
+<rect x="300" y="311" width="5.4" height="12" fill="#7d838a"/>
+<text x="311.4" y="321.5" class="v">1%<tspan class="f" dx="6">1/88</tspan></text>
+<rect x="610" y="311" width="108.6" height="12" fill="#7d838a"/>
+<text x="724.6" y="321.5" class="v">57%<tspan class="f" dx="6">4/7</tspan></text>
+<text x="0" y="367.5" class="n">Semgrep CE<tspan class="d" dx="6">p/default rules</tspan></text>
+<text x="0" y="384" class="f">4 of 8 repositories</text>
+<text x="306.0" y="367.5" class="v">0%<tspan class="f" dx="6">0/88</tspan></text>
+<rect x="610" y="357" width="12.8" height="12" fill="#7d838a"/>
+<text x="628.8" y="367.5" class="v">7%<tspan class="f" dx="6">5/74</tspan></text>
+<text x="0" y="413.5" class="n">OpenAI Codex Security<tspan class="d" dx="6">gpt-6-luna</tspan></text>
+<text x="0" y="430" class="f">ioredis only</text>
+<text x="306.0" y="413.5" class="v">0%<tspan class="f" dx="6">0/13</tspan></text>
+<rect x="610" y="403" width="47.5" height="12" fill="#7d838a"/>
+<text x="663.5" y="413.5" class="v">25%<tspan class="f" dx="6">2/8</tspan></text>
+<text x="0" y="494" class="h">Held-out set</text>
+<text x="0" y="516" class="s">4 repositories nobody looked at while designing · swarms as SharedNet's production 16-agent team · one run per repository</text>
+<text x="300" y="550" class="c">Known bugs found</text>
+<text x="300" y="567" class="f">recall · higher is better</text>
+<text x="610" y="550" class="c">Findings judged real</text>
+<text x="610" y="567" class="f">precision · higher is better</text>
+<line x1="300" y1="596" x2="300" y2="826" stroke="#c3c8ce" stroke-width="1"/>
+<text x="300" y="590" class="f" text-anchor="start">0%</text>
+<line x1="347.5" y1="596" x2="347.5" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="347.5" y="590" class="f" text-anchor="middle">10%</text>
+<line x1="395" y1="596" x2="395" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="395" y="590" class="f" text-anchor="middle">20%</text>
+<line x1="442.5" y1="596" x2="442.5" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="442.5" y="590" class="f" text-anchor="middle">30%</text>
+<line x1="490" y1="596" x2="490" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="490" y="590" class="f" text-anchor="middle">40%</text>
+<line x1="610" y1="596" x2="610" y2="826" stroke="#c3c8ce" stroke-width="1"/>
+<text x="610" y="590" class="f" text-anchor="start">0%</text>
+<line x1="657.5" y1="596" x2="657.5" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="657.5" y="590" class="f" text-anchor="middle">25%</text>
+<line x1="705" y1="596" x2="705" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="705" y="590" class="f" text-anchor="middle">50%</text>
+<line x1="752.5" y1="596" x2="752.5" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="752.5" y="590" class="f" text-anchor="middle">75%</text>
+<line x1="800" y1="596" x2="800" y2="826" stroke="#e8eaed" stroke-width="1"/>
+<text x="800" y="590" class="f" text-anchor="middle">100%</text>
+<text x="0" y="617.5" class="n b">Deep Bug Swarm<tspan class="d" dx="6">this version</tspan></text>
+<text x="0" y="634" class="f">vfox only</text>
+<rect x="300" y="607" width="142.5" height="12" fill="#2a78d6"/>
+<text x="448.5" y="617.5" class="v">30%<tspan class="f" dx="6">12/40</tspan></text>
+<rect x="610" y="607" width="174.2" height="12" fill="#2a78d6"/>
+<text x="790.2" y="617.5" class="v">92%<tspan class="f" dx="6">11/12</tspan></text>
+<line x1="0" y1="642" x2="900" y2="642" stroke="#e8eaed" stroke-width="1"/>
+<text x="0" y="663.5" class="n">SharedNet Review<tspan class="d" dx="6">goal before 12-12</tspan></text>
+<text x="0" y="680" class="f">vfox only</text>
+<rect x="300" y="653" width="106.9" height="12" fill="#86b6ef"/>
+<text x="412.9" y="663.5" class="v">23%<tspan class="f" dx="6">9/40</tspan></text>
+<rect x="610" y="653" width="139.3" height="12" fill="#86b6ef"/>
+<text x="755.3" y="663.5" class="v">73%<tspan class="f" dx="6">11/15</tspan></text>
+<line x1="0" y1="688" x2="900" y2="688" stroke="#e8eaed" stroke-width="1"/>
+<text x="0" y="709.5" class="n">Single agent<tspan class="d" dx="6">gpt-6-luna</tspan></text>
+<text x="0" y="726" class="f">3 of 4 repositories</text>
+<text x="306.0" y="709.5" class="v">0%<tspan class="f" dx="6">0/130</tspan></text>
+<rect x="610" y="699" width="114.0" height="12" fill="#7d838a"/>
+<text x="730.0" y="709.5" class="v">60%<tspan class="f" dx="6">3/5</tspan></text>
+<text x="0" y="755.5" class="n">Semgrep CE<tspan class="d" dx="6">p/default rules</tspan></text>
+<text x="0" y="772" class="f">4 of 4 repositories</text>
+<rect x="300" y="745" width="2.7" height="12" fill="#7d838a"/>
+<text x="308.7" y="755.5" class="v">1%<tspan class="f" dx="6">1/175</tspan></text>
+<rect x="610" y="745" width="5.7" height="12" fill="#7d838a"/>
+<text x="621.7" y="755.5" class="v">3%<tspan class="f" dx="6">3/100</tspan></text>
+<text x="0" y="801.5" class="n">OpenAI Codex Security<tspan class="d" dx="6">gpt-6-luna</tspan></text>
+<text x="0" y="818" class="f">nginx-ui only</text>
+<rect x="300" y="791" width="31.7" height="12" fill="#7d838a"/>
+<text x="337.7" y="801.5" class="v">7%<tspan class="f" dx="6">3/45</tspan></text>
+<rect x="610" y="791" width="126.7" height="12" fill="#7d838a"/>
+<text x="742.7" y="801.5" class="v">67%<tspan class="f" dx="6">8/12</tspan></text>
+<text x="0" y="860" class="f">Judged real: a model read each finding against the code at the reviewed commit; it agreed with human labels on 34 of 36. One run per repository.</text>
+</svg>
