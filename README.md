@@ -30,18 +30,18 @@ Deep Bug Swarm is one use of [SharedNet Swarm](https://sharednet.ai), a runtime 
 
 ## Results
 
-We measure on a time-travel benchmark. Each tool sees 12 public repositories as they were before 2026-11-01. We count how many of the 394 bugs that maintainers fixed afterwards each tool reports (recall), and what share of its findings a judge reading the code rates real (precision).
+On [SWE-sweep](https://github.com/facebookresearch/swe-sweep), a public benchmark of finding and fixing hidden bugs across whole repositories, with every tool on the same three repositories: [go-git](https://github.com/go-git/go-git), [jerryscript](https://github.com/jerryscript-project/jerryscript) and [jest](https://github.com/jestjs/jest), 58 hidden bugs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark/results-dark.svg">
-  <img src="docs/benchmark/results-light.svg" alt="Known bugs found and findings judged real. Dev set: Deep Bug Swarm 10% found and 79% real; its goal of 12-10 7% and 60%; SharedNet Review's goal before 12-12 9% and 59%; a single agent 1% and 57%; Semgrep CE 0% and 7%; OpenAI Codex Security 0% and 25%. Held-out set: Deep Bug Swarm 30% and 92%; the earlier goal 23% and 73%; a single agent 0% and 60%; Semgrep CE 1% and 3%; OpenAI Codex Security 7% and 67%." width="900">
+  <img src="docs/benchmark/results-light.svg" alt="Hidden bugs fixed on SWE-sweep, out of 58: SharedNet swarm 37, Codex single agent 27 (mean of 28 and 26), astra-max 17, sol-5-6-xhigh 7, fable-max 4, opus-5-5-xhigh 4." width="900">
 </picture>
 
-- **Dev set**, 8 repositories used while designing the review. This version found 18 of 174 known bugs, and 79% of its findings were judged real; this repository's goal of 12-10 found 7%, with 60% real. On the 6 repositories where SharedNet Review's earlier goal also ran, this version found 15 of 140 against 13, with 67 findings instead of 165, and 88% judged real instead of 59%.
-- **Held-out set**, repositories nobody looked at while designing. On vfox, the production 16-agent team found 12 of 40 known bugs with this version and 9 with SharedNet Review's earlier goal; 11 of 12 judged findings were real, against 11 of 15.
-- **Other tools.** A single agent given the same goal found 1 of 218 across both sets. Semgrep CE found 1 of 263, and 3 to 7% of its findings were real. OpenAI Codex Security, on one repository per set, found 3 of 58.
+- **The swarm fixed 37 of 58.** 12 Codex agents on gpt-6.2-astra, in one Room on SharedNet swarm, the runtime Deep Bug Swarm runs on.
+- **One Codex agent on the same model fixed 27** (28 and 26 in two runs), for $129 against the swarm's $679.
+- **The leaderboard's best entry on these repositories fixed 17**; its Fable and Opus entries fixed 4 each.
 
-Every row is one run per repository, and the held-out comparison of swarms is one repository. "Real" is a model's judgement; on 36 findings labelled by people it agreed on 34. Codex Security ran on gpt-6-luna, because OpenAI's cyber-risk filter refused the scan on gpt-6-sol. Recall is still low in absolute terms: most maintainer fixes are correctness bugs a reader has to stumble on. The method, every number and its limits are in [docs/benchmark](docs/benchmark).
+One run per row, except the single agent; runs differ by about 4 bugs over the three repositories. Scored on our machines with the benchmark's own evaluator, not submitted to the leaderboard. Leaderboard entries run in another harness, so the like-for-like comparison is the swarm against one Codex agent. Codex on gpt-6.3-astra, Claude Fable in Claude Code and Devin are not measured yet. The method and every number are in [docs/benchmark](docs/benchmark).
 
 ## How a review works
 
