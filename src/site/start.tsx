@@ -75,7 +75,7 @@ export function Start() {
     setNote(null);
     try {
       if ((await onGitHub(repo.owner, repo.name)) === false) return setNote(`GitHub has no public repository named ${repoSlug(repo)}. Deep Bug Swarm reads public repositories only for now.`);
-      const goal = reviewGoal({ repo, focus: asked.focus.length ? asked.focus : [...FOCUS] });
+      const goal = reviewGoal({ repo, focus: asked.focus.length ? asked.focus : [...FOCUS], time: `${Number.parseInt(size.after, 10)} hours` });
       const plan = await planFor(goal, size.agents, undefined);
       if (!plan.ok) {
         if (plan.refusal.status === 401) return setAsking(true);

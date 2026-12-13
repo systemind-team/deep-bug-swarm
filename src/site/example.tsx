@@ -25,6 +25,12 @@ const EXAMPLE: Finding = {
     line: "Every dashboard visit waits 4 seconds for queries it does not need.",
     basis: "Measured in the proof: an account with 200 invoices took 201 queries and 4.1 s; the page needs 2 queries.",
   },
+  reach: {
+    path: "GET /dashboard (src/routes.ts:18) calls dashboard (src/pages/dashboard.ts:41), which runs the query at line 44 once per invoice",
+    who: "every signed-in user who opens their dashboard",
+    gains: null,
+  },
+  known: [],
   excerpt: {
     start: 41,
     lines: [

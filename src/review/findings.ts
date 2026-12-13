@@ -13,7 +13,9 @@ export type Severity = (typeof SEVERITIES)[number];
 export const CATEGORIES = ["security", "correctness", "concurrency", "data-loss", "efficiency", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const FINDING_LIMITS = { findings: 200, title: 160, summary: 1200, impact: 400, cost: 200, basis: 300, path: 300, excerptLines: 30, line: 400, command: 400, output: 6000, patch: 60_000, seat: 40 } as const;
+export const FINDING_LIMITS = { findings: 200, title: 160, summary: 1200, impact: 400, cost: 200, basis: 300, reach: 600, who: 200, gains: 300, known: 10, path: 300, excerptLines: 30, line: 400, command: 400, output: 6000, patch: 60_000, seat: 40 } as const;
+/** An issue or a pull request on GitHub, as `known` lists them. Anything else an agent wrote there is not a link the page shows. */
+const KNOWN = /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}\/(?:issues|pull)\/[1-9]\d{0,8}$/;
 
 export const COST_KINDS = ["money", "users", "time", "exposure", "data"] as const;
 export type CostKind = (typeof COST_KINDS)[number];
@@ -37,6 +39,15 @@ export type Finding = {
    * comes from. An estimate, and shown as one. Null in a review whose swarm was not asked for it.
    */
   cost: { kind: CostKind; line: string; basis: string | null } | null;
+  /**
+   * Who meets the bug: the path from something the project ships (a command, a route, an exported
+   * function, a configuration key) to the defect, who sends the input, and, for a security finding,
+   * what they can then do that they could not before. A failing test does not show any of it, and
+   * a maintainer asks it first. Null in a review made before the swarm was asked for it.
+   */
+  reach: { path: string; who: string; gains: string | null } | null;
+  /** Issues and pull requests on GitHub that already report this defect: it is still a bug, and already known. */
+  known: string[];
   excerpt: { start: number; lines: string[] };
   proof: { command: string; output: string; patch: string };
   foundBy: string | null;
@@ -103,7 +114,13 @@ function finding(value: unknown, index: number): Finding | string {
   const patch = clean(value.proof.patch, FINDING_LIMITS.patch)?.trimEnd();
   if (!command || !output || !patch) return `${id}: proof needs a command, its failing output and the patch that adds the test`;
   const seat = (name: unknown) => clean(name, FINDING_LIMITS.seat, true)?.trim() || null;
-  return { id, severity, category, title, file, line, summary, impact, cost, excerpt: { start, lines: lines as string[] }, proof: { command, output, patch }, foundBy: seat(value.found_by), provedBy: seat(value.proved_by) };
+  // Asked for since 2026-12-11; a review from before has neither and is still a review.
+  const line1 = (from: unknown, limit: number) => clean(from, limit, true)?.replace(/\s+/g, " ").trim() || null;
+  const path = record(value.reach) ? line1(value.reach.path, FINDING_LIMITS.reach) : null;
+  const who = record(value.reach) ? line1(value.reach.who, FINDING_LIMITS.who) : null;
+  const reach = path && who ? { path, who, gains: line1((value.reach as Record<string, unknown>).gains, FINDING_LIMITS.gains) } : null;
+  const known = Array.isArray(value.known) ? [...new Set(value.known.filter((item): item is string => typeof item === "string" && KNOWN.test(item.trim())).map((item) => item.trim()))].slice(0, FINDING_LIMITS.known) : [];
+  return { id, severity, category, title, file, line, summary, impact, cost, reach, known, excerpt: { start, lines: lines as string[] }, proof: { command, output, patch }, foundBy: seat(value.found_by), provedBy: seat(value.proved_by) };
 }
 
 const RANK: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -149,7 +166,20 @@ export function deliveryProblem(findingsText: string | null, reportText: string 
   for (const item of parsed.review.findings) {
     if (!item.impact) return `${item.id}: impact needs both sentences, usually and here`;
     if (!item.cost?.basis) return `${item.id}: cost needs its line, with one figure, and the basis of that figure`;
+    if (!item.reach) return `${item.id}: reach needs its path from something the project ships, and who sends the input`;
   }
   if (!reportText?.trim()) return `deliverables/${REPORT_FILE} is not there`;
   return null;
+}
+
+/**
+ * The issues and pull requests a finding's `known` names on the reviewed repository itself, as the
+ * page links them (`#12`). An address on another repository is left out: the swarm searched this one.
+ */
+export function knownIn(known: readonly string[], slug: string): Array<{ href: string; number: number }> {
+  const prefix = `https://github.com/${slug.toLowerCase()}/`;
+  return known.flatMap((href) => {
+    const at = /\/(?:issues|pull)\/(\d+)$/.exec(href);
+    return at && href.toLowerCase().startsWith(prefix) ? [{ href, number: Number(at[1]) }] : [];
+  });
 }
