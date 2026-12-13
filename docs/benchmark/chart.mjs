@@ -24,7 +24,7 @@ const LEGEND = [
 
 const WIDTH = 900;
 const BAR = 12;
-const ROW = 44;
+const ROW = 46;
 const ratio = (pair) => (pair && pair[1] > 0 ? pair[0] / pair[1] : null);
 const percent = (value) => `${Math.round(value * 100)}%`;
 const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -45,17 +45,17 @@ function svg(theme) {
   let x = 0;
   for (const [group, label] of LEGEND) {
     out.push(`<rect x="${x}" y="${y + 4}" width="10" height="10" fill="${c[group]}"/>`, `<text x="${x + 16}" y="${y + 13}" class="s">${escape(label)}</text>`);
-    x += 16 + label.length * 5.8 + 28;
+    x += 16 + label.length * 6.4 + 28;
   }
   y += 44;
 
   for (const set of data.sets) {
-    out.push(`<text x="0" y="${y + 16}" class="h">${escape(set.title)}</text>`, `<text x="0" y="${y + 36}" class="s">${escape(set.note)}</text>`);
-    y += 68;
+    out.push(`<text x="0" y="${y + 16}" class="h">${escape(set.title)}</text>`, `<text x="0" y="${y + 38}" class="s">${escape(set.note)}</text>`);
+    y += 72;
     for (const column of COLUMNS) {
-      out.push(`<text x="${column.x}" y="${y}" class="c">${escape(column.title)}</text>`, `<text x="${column.x}" y="${y + 16}" class="f">${escape(column.sub)}</text>`);
+      out.push(`<text x="${column.x}" y="${y}" class="c">${escape(column.title)}</text>`, `<text x="${column.x}" y="${y + 17}" class="f">${escape(column.sub)}</text>`);
     }
-    y += 38;
+    y += 40;
     const top = y + 6;
     const bottom = top + set.rows.length * ROW;
     for (const column of COLUMNS) {
@@ -67,10 +67,10 @@ function svg(theme) {
     }
     set.rows.forEach((row, index) => {
       const rowTop = top + index * ROW;
-      const middle = rowTop + 16;
+      const middle = rowTop + 17;
       if (index > 0 && row.group !== set.rows[index - 1].group) out.push(`<line x1="0" y1="${rowTop}" x2="${WIDTH}" y2="${rowTop}" stroke="${c.grid}" stroke-width="1"/>`);
       out.push(`<text x="0" y="${middle + 4.5}" class="${row.group === "this" ? "n b" : "n"}">${escape(row.name)}<tspan class="d" dx="6">${escape(row.detail ?? "")}</tspan></text>`);
-      if (row.scope) out.push(`<text x="0" y="${middle + 20}" class="f">${escape(row.scope)}</text>`);
+      if (row.scope) out.push(`<text x="0" y="${middle + 21}" class="f">${escape(row.scope)}</text>`);
       for (const column of COLUMNS) {
         const value = ratio(row[column.key]);
         if (value === null) {
@@ -94,14 +94,14 @@ function svg(theme) {
 <desc id="desc">${escape(said)}</desc>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
-.h { font-size: 16px; font-weight: 600; fill: ${c.text}; }
-.c { font-size: 13px; font-weight: 600; fill: ${c.text}; }
-.n { font-size: 13.5px; font-weight: 500; fill: ${c.text}; }
+.h { font-size: 17px; font-weight: 600; fill: ${c.text}; }
+.c { font-size: 14px; font-weight: 600; fill: ${c.text}; }
+.n { font-size: 14.5px; font-weight: 500; fill: ${c.text}; }
 .b { font-weight: 700; }
-.d { font-size: 12px; font-weight: 400; fill: ${c.soft}; }
-.v { font-size: 12.5px; font-weight: 600; fill: ${c.text}; paint-order: stroke; stroke: ${c.page}; stroke-width: 4px; stroke-linejoin: round; }
-.s { font-size: 12px; fill: ${c.soft}; }
-.f { font-size: 11px; font-weight: 400; fill: ${c.faint}; }
+.d { font-size: 13px; font-weight: 400; fill: ${c.soft}; }
+.v { font-size: 13.5px; font-weight: 600; fill: ${c.text}; paint-order: stroke; stroke: ${c.page}; stroke-width: 4px; stroke-linejoin: round; }
+.s { font-size: 13px; fill: ${c.soft}; }
+.f { font-size: 12px; font-weight: 400; fill: ${c.faint}; }
 </style>
 ${out.join("\n")}
 </svg>

@@ -45,33 +45,10 @@ Every row is one run per repository, and the held-out comparison of swarms is on
 
 ## How a review works
 
-```mermaid
-flowchart TB
-  subgraph read ["Read all of it"]
-    direction LR
-    clone["Clone the repository<br/>at one commit"] --> areas["areas.md<br/>the source cut into<br/>~3,000-line areas"] --> claim["Builders claim an area,<br/>read it, mark it read,<br/>take the next"] --> suspect["Suspect<br/>file, line, and the<br/>input that breaks it"]
-  end
-  subgraph prove ["Prove each suspect"]
-    direction LR
-    test["Red team writes a test<br/>in the repository's<br/>own setup"] -->|it fails| reach["Reach and known<br/>who gets there from<br/>what the project ships;<br/>reported before?"] --> judge["Judge checks the run<br/>against every checkbox<br/>line of the goal"] --> report["findings.json<br/>report.md"]
-    test -.->|it cannot be<br/>made to fail| dismissed["Dismissed,<br/>with the reason"]
-  end
-  subgraph fix ["Fix, when you press Fix"]
-    direction LR
-    rerun["Proof run again on<br/>the latest default branch"] -->|still fails| patch["Smallest patch;<br/>the test stays as the<br/>regression test"] --> suite["The repository's<br/>suite, before and after"] --> pr["Pull request text<br/>in the repository's style"]
-    rerun -.->|passes| upstream["Fixed upstream:<br/>a note, no patch"]
-  end
-  read --> prove --> fix
-  classDef step fill:transparent,stroke:#8c959f,stroke-width:1px
-  classDef result fill:transparent,stroke:#2a78d6,stroke-width:1.5px
-  classDef stop fill:transparent,stroke:#8c959f,stroke-width:1px,stroke-dasharray:3 3
-  class clone,areas,claim,suspect,test,reach,judge,rerun,patch,suite step
-  class report,pr result
-  class dismissed,upstream stop
-  style read fill:transparent,stroke:#8c959f,stroke-width:1px
-  style prove fill:transparent,stroke:#8c959f,stroke-width:1px
-  style fix fill:transparent,stroke:#8c959f,stroke-width:1px
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/review-dark.svg">
+  <img src="docs/diagrams/review-light.svg" alt="How a review works. 1, read all of it: clone the repository at one commit; areas.md cuts the source into areas of about 3,000 lines; builders claim an area, read it, mark it read and take another; they raise suspects with file, line and the input that breaks it. 2, prove each suspect: the red team writes a test where and as the repository's tests are; a suspect that cannot be made to fail is dismissed with the reason; a failing one gets its reach and known reports checked; a judge checks every checkbox line of the goal; findings.json and report.md are written after each proof. 3, fix one finding at a time, when you press Fix: the proof runs again on the latest default branch, and if it passes the bug was fixed upstream and the run ends with a note; otherwise the smallest patch, the failing test kept as the regression test, the repository's suite before and after, and pull request text in the repository's style, which you decide whether to send." width="900">
+</picture>
 
 1. **Read all of it.** One seat clones the repository at one commit and writes `areas.md`: the source cut into areas of about 3,000 lines, counted with `git ls-files` and `wc -l`. Nobody leads. Builders claim an area, read it, mark it read with the number of suspects they raised, and take the next one nobody has. Seats wake themselves a couple of minutes after a turn ends, so nobody waits to be named. Before this, teams stopped after a median 48 of their 120 minutes with parts of the repository unread.
 2. **Prove each suspect.** A red team, one seat in five, writes a test for every suspect where and as the repository's own tests are written, named after what it checks and calling the real code. A suspect becomes a finding only when that test has really run and really failed. No agent proves its own suspect. A suspect nobody can make fail is dismissed, with one line saying why.
@@ -85,21 +62,10 @@ The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): 
 
 ## Ways to use it
 
-```mermaid
-flowchart LR
-  site["The website<br/>sign in with SharedNet<br/>or an API key"] --> hosted
-  copy["Your copy of the site<br/>pnpm dev, with an API key"] --> hosted
-  api["The swarm API<br/>POST /goal-mode/runs"] --> hosted
-  agent["Your coding agent<br/>MCP, or swarm.md"] --> hosted
-  local["scripts/local-review.ts<br/>then sharednet goal run"] --> mine
-  hosted["SharedNet's machines<br/>SharedNet's agents, or your<br/>own Codex or Claude Code"] --> out
-  mine["Docker on your machine<br/>your own Codex or Claude Code;<br/>the Room on SharedNet or local"] --> out
-  out["findings.json<br/>report.md"]
-  classDef step fill:transparent,stroke:#8c959f,stroke-width:1px
-  classDef result fill:transparent,stroke:#2a78d6,stroke-width:1.5px
-  class site,copy,api,agent,local,hosted,mine step
-  class out result
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/ways-dark.svg">
+  <img src="docs/diagrams/ways-light.svg" alt="Five ways to run a review. The website, your own copy of the site, the swarm API and your coding agent run it on SharedNet's machines, with 16 agents or more in one Room, SharedNet's or your own. scripts/local-review.ts runs it in Docker on your machine, with your own Codex or Claude Code, and the Room on SharedNet or local. Both deliver findings.json and report.md." width="900">
+</picture>
 
 ### On the website
 
