@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { FINDINGS_FILE, parseFindings, REPORT_FILE, type Finding, type ReviewFindings } from "@/src/review/findings";
+import { FINDINGS_FILE, knownIn, parseFindings, REPORT_FILE, type Finding, type ReviewFindings } from "@/src/review/findings";
 import { fixKey } from "@/src/review/fix-key";
 import { FIX_NOTE_FILE, FIX_PATCH_FILE, FIX_PULL_FILE, fixGoal, fixTitle } from "@/src/review/goal";
 import { parseRepo } from "@/src/review/repo";
@@ -38,16 +38,17 @@ const ENDED_BY: Record<string, string> = {
 
 /** `words` is the pull request the fix's swarm wrote (`pull-request.md`), where it wrote one. */
 type Fix = { attempt: number; key: string; run: GoalRunView | null; patch: string | null; note: string | null; words: string | null };
-type FixStatus = "open" | "queued" | "fixing" | "ready" | "failed";
+/** `upstream`: the fix passed with no patch, because the bug was already fixed on the default branch (its note says by which commit). */
+type FixStatus = "open" | "queued" | "fixing" | "ready" | "upstream" | "failed";
 
 const fixStatus = (fix: Fix | undefined, queued: boolean): FixStatus => {
   if (fix?.run && !ended(fix.run)) return "fixing";
-  if (fix?.run?.status === "passed") return "ready";
+  if (fix?.run?.status === "passed") return fix.run.files?.some((file) => file.name === FIX_PATCH_FILE) === false ? "upstream" : "ready";
   if (queued) return "queued";
   return fix?.run ? "failed" : "open";
 };
-const STATUS_LABEL: Record<FixStatus, string> = { open: "Open", queued: "Queued", fixing: "Fixing", ready: "Fix ready", failed: "Fix did not pass" };
-const STATUS_CLASS: Record<FixStatus, string> = { open: "open", queued: "open", fixing: "fixing", ready: "ready", failed: "open" };
+const STATUS_LABEL: Record<FixStatus, string> = { open: "Open", queued: "Queued", fixing: "Fixing", ready: "Fix ready", upstream: "Fixed upstream", failed: "Fix did not pass" };
+const STATUS_CLASS: Record<FixStatus, string> = { open: "open", queued: "open", fixing: "fixing", ready: "ready", upstream: "ready", failed: "open" };
 
 /** One review: its swarm at work, then what the swarm proved, then each fix. */
 export function ReviewRun({ requestKey }: Readonly<{ requestKey: string }>) {
@@ -346,11 +347,12 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
     const [next, ...rest] = queue;
     const finding = findings.find((item) => item.id === next);
     setQueue(rest);
-    if (finding && fixStatus(fixesRef.current[finding.id], false) !== "ready") void start(finding);
+    const now = finding ? fixStatus(fixesRef.current[finding.id], false) : null;
+    if (finding && now !== "ready" && now !== "upstream") void start(finding);
   }, [queue, activeId, starting, findings, start]);
 
   const statusOf = (finding: Finding) => fixStatus(fixes[finding.id], queue.includes(finding.id));
-  const fixed = findings.filter((finding) => statusOf(finding) === "ready").length;
+  const fixed = findings.filter((finding) => statusOf(finding) === "ready" || statusOf(finding) === "upstream").length;
   const open = findings.filter((finding) => statusOf(finding) === "open" || statusOf(finding) === "failed");
   const busy = Boolean(activeId || starting || queue.length);
   const current = findings.find((finding) => finding.id === selected) ?? null;
@@ -435,6 +437,7 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
               commit={review.commit}
               busy={busy || !repo}
               review={requestKey}
+              slug={slug}
               onFix={() => void start(current)}
               onCopy={(text) => void copy(text)}
               onStop={() => { const fix = fixes[current.id]; if (fix) void stopRun(fix.key).then((answer) => { if (answer.ok) setFixes((held) => ({ ...held, [current.id]: { ...fix, run: answer.value } })); }); }}
@@ -461,7 +464,7 @@ function Replay({ trace }: Readonly<{ trace: TraceRead | null | undefined }>) {
   return <div className="rv-replay"><SwarmScore events={drawn.events} work={drawn.work} seconds={drawn.seconds} roles={drawn.roles} now={false} partial={trace && trace.said > trace.lines.length ? { kept: trace.lines.length, said: trace.said, gap: trace.gap } : undefined} /></div>;
 }
 
-function Detail({ finding, status, fix, commit, busy, review, onFix, onCopy, onStop }: Readonly<{
+function Detail({ finding, status, fix, commit, busy, review, slug, onFix, onCopy, onStop }: Readonly<{
   finding: Finding;
   status: FixStatus;
   fix: Fix | undefined;
@@ -469,11 +472,14 @@ function Detail({ finding, status, fix, commit, busy, review, onFix, onCopy, onS
   busy: boolean;
   /** The review's request key: the same review opens on SharedNet, where a passed fix can be sent as a pull request. */
   review: string;
+  /** The reviewed repository, `owner/name`: a known report is linked only when it is on this repository. */
+  slug: string;
   onFix: () => void;
   onCopy: (text: string) => void;
   onStop: () => void;
 }>) {
   const severity = finding.severity.charAt(0).toUpperCase() + finding.severity.slice(1);
+  const reported = knownIn(finding.known, slug);
   const failedWhy = !fix?.run || status !== "failed" ? null
     : fix.run.reason === "continue_source_missing" ? "the review's files are no longer on the machine that ran it, so a fix cannot start from them"
     : fix.run.reason === "hosted_unavailable" ? "SharedNet's agents were not available for it"
@@ -490,6 +496,7 @@ function Detail({ finding, status, fix, commit, busy, review, onFix, onCopy, onS
       <h2>{finding.title}</h2>
       {finding.cost ? <Cost cost={finding.cost} /> : null}
       <p className="why">{finding.summary}</p>
+      {reported.length ? <p className="rv-note">Already reported on GitHub: {reported.map((item, index) => <Fragment key={item.href}>{index ? ", " : null}<a href={item.href} target="_blank" rel="noopener noreferrer">#{item.number}</a></Fragment>)}</p> : null}
       {finding.impact ? (
         <dl className="rv-impact" aria-label="Why it matters">
           <div><dt>Bugs like this</dt><dd>{finding.impact.usually}</dd></div>
@@ -510,6 +517,14 @@ function Detail({ finding, status, fix, commit, busy, review, onFix, onCopy, onS
           <div style={{ marginTop: 10 }}><Diff text={finding.proof.patch} /></div>
         </details>
       </div>
+
+      {status === "upstream" && fix ? (
+        <div className="rv-sec">
+          <h3>Already fixed upstream</h3>
+          <p className="rv-note">The proof passes on the latest commit of the default branch, so there is nothing to send.</p>
+          {fix.note ? <pre className="rv-pre" style={{ marginTop: 10 }}>{fix.note}</pre> : null}
+        </div>
+      ) : null}
 
       {status === "ready" && fix ? (
         <div className="rv-sec">

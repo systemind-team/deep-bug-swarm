@@ -18,6 +18,7 @@ const finding = {
   summary: "What goes wrong.",
   impact: { usually: "Such bugs lose data.", here: "Here a user loses a draft." },
   cost: { kind: "data", line: "One draft in 20 is lost.", basis: "Counted in the proof run." },
+  reach: { path: "The save command (src/cli.ts:12) calls save (src/a.ts:3)", who: "anyone saving a draft" },
   excerpt: { start: 2, lines: ["a", "b"] },
   proof: { command: "pnpm vitest run a.test.ts", output: "FAIL", patch: "diff --git a/a.test.ts b/a.test.ts" },
 };
@@ -69,6 +70,7 @@ describe("deliveryProblem", () => {
     expect(deliveryProblem("{", "# Report")).toMatch(/not valid JSON/);
     expect(deliveryProblem(delivery([{ ...finding, impact: undefined }]), "# Report")).toMatch(/^F-01: impact/);
     expect(deliveryProblem(delivery([{ ...finding, cost: { kind: "data", line: "One in 20." } }]), "# Report")).toMatch(/^F-01: cost/);
+    expect(deliveryProblem(delivery([{ ...finding, reach: undefined }]), "# Report")).toMatch(/^F-01: reach/);
     expect(deliveryProblem(delivery([finding]), " \n")).toMatch(/report.md is not there/);
   });
 });
