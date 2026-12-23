@@ -1,31 +1,18 @@
 {
-  "_how": "Edit this file, then run `node docs/benchmark/chart.mjs`: it rewrites results-light.svg, results-dark.svg and the result tables in README.md. group is this (the version this repository runs), ours (an earlier version of this swarm) or other (another tool). found and real are [count, out of]; null where it was not measured. scope says which repositories a row ran on, where that is not all of the set.",
-  "footnote": "Judged real: a model read each finding against the code at the reviewed commit; it agreed with human labels on 34 of 36. One run per repository.",
-  "sets": [
-    {
-      "id": "dev",
-      "title": "Dev set",
-      "note": "8 repositories used while designing the review · swarms of 16 agents on gpt-6-luna · one run per repository",
-      "rows": [
-        { "name": "Deep Bug Swarm", "detail": "this version", "scope": "7 of 8 repositories", "group": "this", "found": [18, 174], "real": [46, 58], "findings": 83, "highSecurityWrong": [0, 1], "minutes": "28", "tokens": "5.4M", "usd": 1.83 },
-        { "name": "Deep Bug Swarm", "detail": "goal of 12-10", "scope": "4 of 8 repositories", "group": "ours", "found": [6, 88], "real": [28, 47], "findings": 69, "highSecurityWrong": [0, 0], "minutes": "30", "tokens": "4.5M", "usd": 1.76 },
-        { "name": "SharedNet Review", "detail": "goal before 12-12", "scope": "6 of 8 repositories", "group": "ours", "found": [13, 140], "real": [48, 81], "findings": 165, "highSecurityWrong": [8, 9], "minutes": "36", "tokens": "6.0M", "usd": 2.40 },
-        { "name": "Single agent", "detail": "gpt-6-luna", "scope": "4 of 8 repositories", "group": "other", "found": [1, 88], "real": [4, 7], "findings": 7, "highSecurityWrong": [0, 0], "minutes": "12", "tokens": "0.1M", "usd": 0.04 },
-        { "name": "Semgrep CE", "detail": "p/default rules", "scope": "4 of 8 repositories", "group": "other", "found": [0, 88], "real": [5, 74], "findings": 91, "highSecurityWrong": [17, 17], "minutes": "<1", "tokens": "0", "usd": 0 },
-        { "name": "OpenAI Codex Security", "detail": "gpt-6-luna", "scope": "ioredis only", "group": "other", "found": [0, 13], "real": [2, 8], "findings": 8, "highSecurityWrong": [4, 4], "minutes": "47", "tokens": "3.3M", "usd": 0.95 }
-      ]
-    },
-    {
-      "id": "held-out",
-      "title": "Held-out set",
-      "note": "4 repositories nobody looked at while designing · swarms as SharedNet's production 16-agent team · one run per repository",
-      "rows": [
-        { "name": "Deep Bug Swarm", "detail": "this version", "scope": "vfox only", "group": "this", "found": [12, 40], "real": [11, 12], "findings": 38, "highSecurityWrong": [1, 3], "minutes": "31", "tokens": "11.3M", "usd": 48.19 },
-        { "name": "SharedNet Review", "detail": "goal before 12-12", "scope": "vfox only", "group": "ours", "found": [9, 40], "real": [11, 15], "findings": 38, "highSecurityWrong": [4, 6], "minutes": "22", "tokens": "6.2M", "usd": 25.95 },
-        { "name": "Single agent", "detail": "gpt-6-luna", "scope": "3 of 4 repositories", "group": "other", "found": [0, 130], "real": [3, 5], "findings": 5, "highSecurityWrong": [0, 1], "minutes": "6", "tokens": "0.1M", "usd": 0.04 },
-        { "name": "Semgrep CE", "detail": "p/default rules", "scope": "4 of 4 repositories", "group": "other", "found": [1, 175], "real": [3, 100], "findings": 792, "highSecurityWrong": [28, 29], "minutes": "<1", "tokens": "0", "usd": 0 },
-        { "name": "OpenAI Codex Security", "detail": "gpt-6-luna", "scope": "nginx-ui only", "group": "other", "found": [3, 45], "real": [8, 12], "findings": 12, "highSecurityWrong": [2, 5], "minutes": "48", "tokens": "5.3M", "usd": 1.83 }
-      ]
-    }
+  "_how": "Edit this file, then run `node docs/benchmark/chart.mjs`: it rewrites results-light.svg, results-dark.svg and the table in README.md. Every row has one count per repository, in the order of `repositories`; the script refuses a row that does not. `runs` lists each run's total where a row ran more than once; its bar is their mean. group is this (our swarm) or other.",
+  "benchmark": { "name": "SWE-sweep", "url": "https://github.com/facebookresearch/swe-sweep" },
+  "repositories": [
+    { "name": "go-git", "repo": "go-git/go-git", "bugs": 23 },
+    { "name": "jerryscript", "repo": "jerryscript-project/jerryscript", "bugs": 15 },
+    { "name": "jest", "repo": "jestjs/jest", "bugs": 20 }
+  ],
+  "footnote": "Hidden bugs fixed, scored by SWE-sweep's own evaluator; a repository where a test that passed before fails scores 0.",
+  "rows": [
+    { "name": "SharedNet swarm", "detail": "12 agents, gpt-6.2-astra", "group": "this", "fixed": [16, 10, 11] },
+    { "name": "Codex", "detail": "one agent, gpt-6.2-astra", "group": "other", "fixed": [13, 8, 7], "runs": [28, 26] },
+    { "name": "astra-max", "detail": "leaderboard", "group": "other", "fixed": [10, 3, 4] },
+    { "name": "sol-5-6-xhigh", "detail": "leaderboard", "group": "other", "fixed": [5, 0, 2] },
+    { "name": "fable-max", "detail": "leaderboard", "group": "other", "fixed": [2, 2, 0] },
+    { "name": "opus-5-5-xhigh", "detail": "leaderboard", "group": "other", "fixed": [1, 3, 0] }
   ]
 }
