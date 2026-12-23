@@ -51,11 +51,11 @@ export default function Home() {
                   <span className="n" role="cell">{count(tier.agents)}<small>agents</small></span>
                   <p role="cell">{tier.for}</p>
                   <span className="t" role="cell">{HOURS[tier.after]}</span>
-                  <span className={tier.free ? "f" : "f paid"} role="cell">{tier.free ? `${tier.free === 1 ? "First review" : `First ${tier.free} reviews`} free` : "On credits, by request"}</span>
+                  <span className={tier.free ? "f" : "f paid"} role="cell">{tier.free ? `${tier.free === 1 ? "First review" : `First ${tier.free} reviews`} free` : tier.open ? "With an access code" : "On credits, by request"}</span>
                 </div>
               ))}
             </div>
-            <p className="dbs-fine">Free reviews are counted per SharedNet account. Research preview: until launch, a review also needs an access code on that account, and 1,024 agents is opened account by account. <a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one.</a></p>
+            <p className="dbs-fine">The free reviews come with signing in to SharedNet, and a fix counts as one of the 16-agent ones. After them, and for 128 agents, a review takes an access code; 1,024 agents is opened account by account.<a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one.</a></p>
           </div>
         </section>
 
