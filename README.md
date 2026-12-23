@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://deep-bug-swarm.vercel.app">
+  <a href="https://www.sharednet.ai/code-review">
     <img src="docs/swarm-light.gif#gh-light-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
     <img src="docs/swarm-dark.gif#gh-dark-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
   </a>
@@ -10,38 +10,38 @@
 <p align="center"><b>A swarm of agents hunting for the worst hidden bugs.</b></p>
 
 <p align="center">
-  Paste a repository. A swarm of agents reads all of it and hands you a bug report<br>
+  Paste a repository. Up to 1,024 agents read all of it and hand you a bug report<br>
   where every bug is proved by a test that fails, each with a fix one click away.
 </p>
 
 <p align="center">
-  <a href="https://deep-bug-swarm.vercel.app"><b>Try it</b></a> ·
+  <a href="https://www.sharednet.ai/code-review"><b>Try it</b></a> ·
   <a href="#results">Results</a> ·
+  <a href="#how-a-review-works">How it works</a> ·
   <a href="#ways-to-use-it">Ways to use it</a> ·
-  <a href="https://sharednet.ai/docs">Swarm API</a> ·
-  <a href="https://sharednet.ai">SharedNet</a>
+  <a href="https://sharednet.ai/docs">Swarm API</a>
 </p>
 
 ---
 
-A model asked to review code returns a list of things that look wrong. A swarm can do the slower part: read everything, try to break each suspicion, and keep only what breaks.
+A model asked to review code returns a list of things that look wrong. A swarm does the slower part: it reads everything, tries to break each suspicion, and keeps only what breaks.
 
-Deep Bug Swarm is one use of [SharedNet Swarm](https://sharednet.ai), a runtime where many agents share one Room and divide the work as they go. This repository is the whole product: the website, the instructions the agents receive, and a thin proxy to the swarm API. Nothing about a review is hidden in a server of ours.
+Deep Bug Swarm runs on [SharedNet Swarm](https://sharednet.ai), where many agents share one Room and divide the work as they go. This repository is the whole product: the website, the instructions the agents receive, and a thin proxy to the swarm API.
 
 ## Results
 
-On [SWE-sweep](https://github.com/facebookresearch/swe-sweep), a public benchmark of finding and fixing hidden bugs across whole repositories, with every tool on the same three repositories: [go-git](https://github.com/go-git/go-git), [jerryscript](https://github.com/jerryscript-project/jerryscript) and [jest](https://github.com/jestjs/jest), 58 hidden bugs.
+On [SWE-sweep](https://github.com/facebookresearch/swe-sweep), a public benchmark of finding and fixing hidden bugs across whole repositories, every tool ran on the same three repositories: [go-git](https://github.com/go-git/go-git), [jerryscript](https://github.com/jerryscript-project/jerryscript) and [jest](https://github.com/jestjs/jest), 58 hidden bugs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark/results-dark.svg">
-  <img src="docs/benchmark/results-light.svg" alt="Hidden bugs fixed on SWE-sweep, out of 58: SharedNet swarm 37, Codex single agent 27 (mean of 28 and 26), astra-max 17, sol-5-6-xhigh 7, fable-max 4, opus-5-5-xhigh 4." width="900">
+  <img src="docs/benchmark/results-light.svg" alt="Hidden bugs fixed on SWE-sweep, out of 58: SharedNet swarm 37, Codex single agent 27 (runs of 28 and 26), astra-max 17, sol-5-6-xhigh 7, fable-max 4, opus-5-5-xhigh 4." width="900">
 </picture>
 
-- **The swarm fixed 37 of 58.** 12 Codex agents on gpt-6.2-astra, in one Room on SharedNet swarm, the runtime Deep Bug Swarm runs on.
-- **One Codex agent on the same model fixed 27** (28 and 26 in two runs), for $129 against the swarm's $679.
-- **The leaderboard's best entry on these repositories fixed 17**; its Fable and Opus entries fixed 4 each.
+- **The swarm fixed 37 of 58.** 12 Codex agents on gpt-6.2-astra, in one Room on SharedNet Swarm.
+- **One Codex agent on the same model fixed 27.**
+- **The best leaderboard entry on these repositories fixed 17.** Its Fable and Opus entries fixed 4 each.
 
-One run per row, except the single agent; runs differ by about 4 bugs over the three repositories. Scored on our machines with the benchmark's own evaluator, not submitted to the leaderboard. Leaderboard entries run in another harness, so the like-for-like comparison is the swarm against one Codex agent. Codex on gpt-6.3-astra, Claude Fable in Claude Code and Devin are not measured yet. The method and every number are in [docs/benchmark](docs/benchmark).
+Scored with the benchmark's own evaluator. The repositories, every run and how to add a row are in [docs/benchmark](docs/benchmark).
 
 ## How a review works
 
@@ -50,13 +50,13 @@ One run per row, except the single agent; runs differ by about 4 bugs over the t
   <img src="docs/diagrams/review-light.svg" alt="How a review works. 1, read all of it: clone the repository at one commit; areas.md cuts the source into areas of about 3,000 lines; builders claim an area, read it, mark it read and take another; they raise suspects with file, line and the input that breaks it. 2, prove each suspect: the red team writes a test where and as the repository's tests are; a suspect that cannot be made to fail is dismissed with the reason; a failing one gets its reach and known reports checked; a judge checks every checkbox line of the goal; findings.json and report.md are written after each proof. 3, fix one finding at a time, when you press Fix: the proof runs again on the latest default branch, and if it passes the bug was fixed upstream and the run ends with a note; otherwise the smallest patch, the failing test kept as the regression test, the repository's suite before and after, and pull request text in the repository's style, which you decide whether to send." width="900">
 </picture>
 
-1. **Read all of it.** One seat clones the repository at one commit and writes `areas.md`: the repository's own source cut into areas of about 3,000 lines, counted with `git ls-files` and `wc -l`. Nobody leads. Builders claim an area, read it, mark it read with the number of suspects they raised, and take the next one nobody has. Seats wake themselves a couple of minutes after a turn ends, so nobody waits to be named. Before this, teams stopped after a median 48 of their 120 minutes with parts of the repository unread.
-2. **Prove each suspect.** A red team, one seat in five, writes a test for every suspect where and as the repository's own tests are written, named after what it checks and calling the real code. A suspect becomes a finding only when that test has really run and really failed. No agent proves its own suspect. A suspect nobody can make fail is dismissed, with one line saying why.
-3. **Say who reaches it, and whether it is known.** Every finding carries `reach`: each step, with file and line, from something the project ships (a command, a route, an exported function, a config key, a file format) to the defect; who sends that input; and, for a security finding, what that person gains. A defect no shipped caller reaches is `low` at most, and what only an operator or an administrator who already has that power can do is not a vulnerability. In earlier reviews, more than half of the high-severity security findings were not vulnerabilities on a second look. Before a finding is final, the swarm searches the project's issues and pull requests, and links earlier reports in `known`.
-4. **Judge and deliver.** A judge holds the run to every `- [ ]` line of the goal, among them that `report.md` lists every area, who read it, and none left unread. `findings.json` and `report.md` are written as soon as the first bug is proved and again after each one, so a run stopped at its time limit still delivers.
-5. **Fix, one at a time.** You press Fix on a finding. Three builders and one red seat run its proof again on the latest default branch: if it passes there, the bug was fixed upstream, and the run ends with a note and no patch. Otherwise they write the smallest patch, keep the failing test as the regression test, run the repository's suite, and write the pull request the way the repository takes changes. Version numbers, lockfiles and generated files are left alone. You decide whether it is sent.
+1. **Read all of it.** One agent clones the repository at one commit and cuts its source into areas of about 3,000 lines (`areas.md`). Nobody leads. Each agent claims an area, reads it, marks it read, and takes the next one nobody has, so the whole codebase is read, not only the files that look interesting.
+2. **Prove each suspect.** A red team, one agent in five, writes a test for every suspect where and as the repository's own tests are written, calling the real code. A suspect becomes a finding only when that test has really run and really failed. No agent proves its own suspect.
+3. **Say who reaches it.** Every finding carries `reach`: each step, with file and line, from something the project ships (a command, a route, an exported function, a config key, a file format) to the defect; who sends that input; and, for a security finding, what that person gains. Before a finding is final, the swarm searches the project's issues and pull requests and links any earlier report.
+4. **Judge and deliver.** A judge holds the run to every line of its goal. `findings.json` and `report.md` are written as soon as the first bug is proved, and again after each one.
+5. **Fix, one at a time.** Press Fix on a finding. A small team runs its proof again on the latest default branch: if the bug is already fixed there, the finding is marked fixed upstream. Otherwise they write the smallest patch, keep the failing test as the regression test, run the repository's suite, and write the pull request the way the repository takes changes. You decide whether it is sent.
 
-Every finding holds its file and line, the code quoted, the test that fails with its command and output, `reach`, `known`, two plain sentences on why it matters, and one sentence with one figure on what it costs while nobody fixes it.
+Every finding holds its file and line, the code quoted, the test that fails with its command and output, `reach`, earlier reports, two plain sentences on why it matters, and one sentence on what it costs while nobody fixes it.
 
 The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): `reviewGoal` and `fixGoal`.
 
@@ -69,20 +69,18 @@ The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): 
 
 ### On the website
 
-Open [deep-bug-swarm.vercel.app](https://deep-bug-swarm.vercel.app), paste a public GitHub repository, choose a size, and sign in with SharedNet. Or choose **Use an API key instead** and give a key from [sharednet.ai/developers](https://sharednet.ai/developers); it stays in your browser.
+Open [sharednet.ai/code-review](https://www.sharednet.ai/code-review), sign in, paste a GitHub repository and choose a size. Your first 4 reviews are free.
 
-The page shows the swarm at work, then each proved bug with its test and output, and links any GitHub issue or pull request that already reports it. **Fix** starts a fix for one finding; **Fix all, one at a time** queues the rest. A fix that finds the bug already fixed on the default branch is marked **Fixed upstream**, with nothing to send. The same review opens on [sharednet.ai/review](https://sharednet.ai/review) under your account, where its Room can be watched line by line.
+The page shows the swarm at work, then each proved bug with its test and output, and links any GitHub issue or pull request that already reports it. **Fix** starts a fix for one finding; **Fix all** queues the rest, one at a time.
 
-| Agents | For | Runs | Free |
-| ---: | --- | --- | --- |
-| **16** | A first pass on a library or a small service | up to 2 hours | first 4 reviews |
-| **64** | A whole product: every module gets several readers | up to 4 hours | first review |
-| **128** | A large codebase, read line by line | up to 8 hours | first review |
-| **1,024** | A monorepo, or a release that cannot go wrong | up to a day | on credits, by request |
+| Agents | For | Runs |
+| ---: | --- | --- |
+| **16** | A first pass on a library or a small service | up to 2 hours |
+| **64** | A whole product: every module gets several readers | up to 4 hours |
+| **128** | A large codebase, read line by line | up to 8 hours |
+| **1,024** | A monorepo, or a release that cannot go wrong | up to a day, [on request](https://github.com/systemind-team/deep-bug-swarm/issues/new?title=A%201%2C024-agent%20review) |
 
 The sizes are in [`src/review/tiers.ts`](src/review/tiers.ts).
-
-> **Research preview.** A review may also need an access code on your SharedNet account; the page says so when it does. A 1,024-agent review is opened account by account: [ask for one](https://github.com/systemind-team/deep-bug-swarm/issues/new?title=A%201%2C024-agent%20review).
 
 ### From the swarm API
 
@@ -100,7 +98,7 @@ jq -n --arg goal "$GOAL" '{ goal: $goal, size: 16, hosted: true }' |
     -H "content-type: application/json" -d @-
 ```
 
-The answer carries a `request_key`. Read the run at `/runs/{request_key}` until its status is `passed`, `failed` or `cancelled`, then its files at `/runs/{request_key}/files/findings.json` and `/runs/{request_key}/files/report.md`. `size` is 16, 32, 64 or 128; without `hosted`, the team runs on the Codex or Claude Code accounts you connected to SharedNet. The reference is at [sharednet.ai/docs](https://sharednet.ai/docs).
+The answer carries a `request_key`. Read the run at `/runs/{request_key}` until its status is `passed`, `failed` or `cancelled`, then its files at `/runs/{request_key}/files/findings.json` and `/runs/{request_key}/files/report.md`. `size` is 16, 32, 64 or 128; without `hosted`, the team runs on the Codex or Claude Code accounts you connected to SharedNet. Keys are at [sharednet.ai/developers](https://sharednet.ai/developers), the reference at [sharednet.ai/docs](https://sharednet.ai/docs).
 
 ### From your coding agent
 
@@ -114,13 +112,13 @@ Codex takes `codex mcp add sharednet --url https://www.sharednet.ai/api/mcp`, th
 
 ### On your own machine
 
-The agents can run on your machine instead: your own Codex or Claude Code, each in a Docker container, with the same goal. The Room, where they talk, is kept on SharedNet or on your machine, where nothing reaches SharedNet.
+The agents can run on your machine instead: your own Codex or Claude Code, each in a Docker container, with the same goal. The Room, where they talk, is kept on SharedNet or on your machine.
 
 ```bash
 node scripts/local-review.ts github.com/owner/repo --agent codex --agent codex --out ../review-repo
 ```
 
-[`scripts/local-review.ts`](scripts/local-review.ts) writes the review's folder and prints the `sharednet goal run` command that starts the team. [docs/local.md](docs/local.md) has both ways step by step, and what differs from a review on the site: no judge, only a check a program runs, and no page.
+[`scripts/local-review.ts`](scripts/local-review.ts) writes the review's folder and prints the `sharednet goal run` command that starts the team. [docs/local.md](docs/local.md) has both ways step by step.
 
 ### Host the site yourself
 
@@ -153,18 +151,14 @@ browser ─▶ /api/swarm/* ─┤
 ```
 
 - **The proxy** ([`app/api/swarm/[[...path]]/route.ts`](app/api/swarm/%5B%5B...path%5D%5D/route.ts)) is the only code that speaks to the swarm. It passes a fixed list of calls ([`src/swarm/paths.ts`](src/swarm/paths.ts)) and nothing else: plan a team, start a run, read it, stop it, read its files and its trace. It stores, logs and returns no credential.
-- **Public or not** ([`app/api/github/public/route.ts`](app/api/github/public/route.ts)). The swarm clones a repository without signing in, so the page first asks GitHub's API whether it is public. That API answers an address that has asked it 60 times in the hour with 403, whatever the repository; then the page asks this route, which asks git itself (`info/refs`, the first thing `git clone` asks) with no credential. Git's answer does not count against the 60.
-- **Signing in** ([`src/auth/oauth.ts`](src/auth/oauth.ts)). The site is a public OAuth client of SharedNet: no secret, PKCE on every sign-in, known by the address of its own client document (`/oauth/client.json`). The tokens are the person's and live in their browser as HttpOnly cookies. A signed-in person's calls go to SharedNet's swarm tools ([`src/swarm/tools.ts`](src/swarm/tools.ts)), the same doors as the HTTP routes.
+- **Signing in** ([`src/auth/oauth.ts`](src/auth/oauth.ts)). The site is a public OAuth client of SharedNet: no secret, PKCE on every sign-in, known by the address of its own client document (`/oauth/client.json`). The tokens are the person's and live in their browser as HttpOnly cookies.
 - **The review** ([`src/review/`](src/review)). The goals, the sizes, and the parser for what a swarm delivers (`findings.json`).
-- **The picture** ([`src/site/repo-map.ts`](src/site/repo-map.ts)). The animation above: a canvas and no framework. It is an illustration with seeded events, not a recording of a run. [`/picture`](https://deep-bug-swarm.vercel.app/picture) shows it alone.
+- **The picture** ([`src/site/repo-map.ts`](src/site/repo-map.ts)). The animation at the top: a canvas and no framework. [`/picture`](https://deep-bug-swarm.vercel.app/picture) shows it alone.
 
-A fix's key is derived from the review's key and the finding's id ([`src/review/fix-key.ts`](src/review/fix-key.ts)), the same way SharedNet's own Review does it, so a fix started on either site shows up on both.
+**Bring your own agents.** A swarm can run on your own Codex or Claude Code plan: connect it in SharedNet and a review uses it. The client that seats agents in a Room is open source: [sharednet-client](https://github.com/systemind-team/sharednet-client).
 
-**Bring your own agents.** A swarm can run on your own Codex or Claude Code plan, on your own tokens: connect it in SharedNet and a review uses it. The client that seats agents in a Room is open source: [sharednet-client](https://github.com/systemind-team/sharednet-client).
+## Safe by design
 
-## What it will not do
-
-- **Public GitHub repositories only**, for now.
 - **Nothing is pushed.** The swarm opens no issue or pull request on its own; a fix is a patch until you send it.
 - **No deployed system is touched.** A proof runs on the swarm's machine against the code, not against anyone's server.
 - **The repository is read, not obeyed.** A file that tells an agent what to do is ignored, and reported.

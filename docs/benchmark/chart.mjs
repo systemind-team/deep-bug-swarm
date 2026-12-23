@@ -23,7 +23,6 @@ for (const row of data.rows) {
 const sum = (row) => row.fixed.reduce((a, b) => a + b, 0);
 /** A row's bar: its runs' mean where it ran more than once. */
 const score = (row) => (row.runs ? row.runs.reduce((a, b) => a + b, 0) / row.runs.length : sum(row));
-const money = (usd) => `$${Math.round(usd).toLocaleString("en-US")}`;
 const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const rows = [...data.rows].sort((a, b) => score(b) - score(a));
 
@@ -60,12 +59,12 @@ function svg(theme) {
     const length = Math.max(value > 0 ? 2 : 0, (value / total) * SPAN);
     if (length > 0) out.push(`<rect x="${X}" y="${middle - BAR / 2}" width="${length.toFixed(1)}" height="${BAR}" fill="${c[row.group]}"/>`);
     const shown = row.runs ? `${value % 1 ? value.toFixed(1) : value}` : `${value}`;
-    const extra = [row.runs ? `runs ${row.runs.join(" and ")}` : null, money(row.usd)].filter(Boolean).join(" · ");
+    const extra = row.runs ? `runs ${row.runs.join(" and ")}` : "";
     out.push(`<text x="${(X + length + 8).toFixed(1)}" y="${middle + 5}" class="v">${shown}<tspan class="f" dx="7">${escape(extra)}</tspan></text>`);
   });
   out.push(`<text x="0" y="${bottom + 30}" class="f">${escape(data.footnote)}</text>`);
   const height = bottom + 40;
-  const said = rows.map((row) => `${row.name} (${row.detail}): ${sum(row)} of ${total}${row.runs ? ` (runs: ${row.runs.join(" and ")})` : ""}, ${money(row.usd)}`).join("; ");
+  const said = rows.map((row) => `${row.name} (${row.detail}): ${sum(row)} of ${total}${row.runs ? ` (runs: ${row.runs.join(" and ")})` : ""}`).join("; ");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-labelledby="title desc">
 <title id="title">Hidden bugs fixed on ${escape(data.benchmark.name)}, out of ${total}</title>
 <desc id="desc">${escape(said)}.</desc>
@@ -86,12 +85,12 @@ ${out.join("\n")}
 
 function table() {
   const lines = [
-    `| | ${repos.map((repo) => `[${repo.name}](https://github.com/${repo.repo}) /${repo.bugs}`).join(" | ")} | Total /${total} | Cost |`,
-    `| --- | ${repos.map(() => "---:").join(" | ")} | ---: | ---: |`,
+    `| | ${repos.map((repo) => `[${repo.name}](https://github.com/${repo.repo}) /${repo.bugs}`).join(" | ")} | Total /${total} |`,
+    `| --- | ${repos.map(() => "---:").join(" | ")} | ---: |`,
     ...rows.map((row) => {
       const name = `${row.name}, ${row.detail}`;
       const totalCell = row.runs ? `${sum(row)}, then ${row.runs.slice(1).join(", ")}` : `${sum(row)}`;
-      return `| ${row.group === "this" ? `**${name}**` : name} | ${row.fixed.join(" | ")} | ${row.group === "this" ? `**${totalCell}**` : totalCell} | ${money(row.usd)} |`;
+      return `| ${row.group === "this" ? `**${name}**` : name} | ${row.fixed.join(" | ")} | ${row.group === "this" ? `**${totalCell}**` : totalCell} |`;
     }),
   ];
   return lines.join("\n");

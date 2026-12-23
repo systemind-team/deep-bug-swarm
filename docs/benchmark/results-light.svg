@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 414" width="900" height="414" role="img" aria-labelledby="title desc">
 <title id="title">Hidden bugs fixed on SWE-sweep, out of 58</title>
-<desc id="desc">SharedNet swarm (12 agents, gpt-6.2-astra): 37 of 58, $679; Codex (one agent, gpt-6.2-astra): 28 of 58 (runs: 28 and 26), $129; astra-max (leaderboard): 17 of 58, $269; sol-5-6-xhigh (leaderboard): 7 of 58, $543; fable-max (leaderboard): 4 of 58, $141; opus-5-5-xhigh (leaderboard): 4 of 58, $96.</desc>
+<desc id="desc">SharedNet swarm (12 agents, gpt-6.2-astra): 37 of 58; Codex (one agent, gpt-6.2-astra): 28 of 58 (runs: 28 and 26); astra-max (leaderboard): 17 of 58; sol-5-6-xhigh (leaderboard): 7 of 58; fable-max (leaderboard): 4 of 58; opus-5-5-xhigh (leaderboard): 4 of 58.</desc>
 <style>
 text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 .h { font-size: 17px; font-weight: 600; fill: #1f2328; }
@@ -30,27 +30,27 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="0" y="109" class="n b">SharedNet swarm<tspan class="d" dx="7">12 agents, gpt-6.2-astra</tspan></text>
 <text x="0" y="126" class="f">go-git 16 · jerryscript 10 · jest 11</text>
 <rect x="330" y="97" width="299.8" height="14" fill="#2a78d6"/>
-<text x="637.8" y="109" class="v">37<tspan class="f" dx="7">$679</tspan></text>
+<text x="637.8" y="109" class="v">37<tspan class="f" dx="7"></tspan></text>
 <line x1="0" y1="134" x2="900" y2="134" stroke="#e8eaed" stroke-width="1"/>
 <text x="0" y="157" class="n">Codex<tspan class="d" dx="7">one agent, gpt-6.2-astra</tspan></text>
 <text x="0" y="174" class="f">go-git 13 · jerryscript 8 · jest 7</text>
 <rect x="330" y="145" width="218.8" height="14" fill="#7d838a"/>
-<text x="556.8" y="157" class="v">27<tspan class="f" dx="7">runs 28 and 26 · $129</tspan></text>
+<text x="556.8" y="157" class="v">27<tspan class="f" dx="7">runs 28 and 26</tspan></text>
 <text x="0" y="205" class="n">astra-max<tspan class="d" dx="7">leaderboard</tspan></text>
 <text x="0" y="222" class="f">go-git 10 · jerryscript 3 · jest 4</text>
 <rect x="330" y="193" width="137.8" height="14" fill="#7d838a"/>
-<text x="475.8" y="205" class="v">17<tspan class="f" dx="7">$269</tspan></text>
+<text x="475.8" y="205" class="v">17<tspan class="f" dx="7"></tspan></text>
 <text x="0" y="253" class="n">sol-5-6-xhigh<tspan class="d" dx="7">leaderboard</tspan></text>
 <text x="0" y="270" class="f">go-git 5 · jerryscript 0 · jest 2</text>
 <rect x="330" y="241" width="56.7" height="14" fill="#7d838a"/>
-<text x="394.7" y="253" class="v">7<tspan class="f" dx="7">$543</tspan></text>
+<text x="394.7" y="253" class="v">7<tspan class="f" dx="7"></tspan></text>
 <text x="0" y="301" class="n">fable-max<tspan class="d" dx="7">leaderboard</tspan></text>
 <text x="0" y="318" class="f">go-git 2 · jerryscript 2 · jest 0</text>
 <rect x="330" y="289" width="32.4" height="14" fill="#7d838a"/>
-<text x="370.4" y="301" class="v">4<tspan class="f" dx="7">$141</tspan></text>
+<text x="370.4" y="301" class="v">4<tspan class="f" dx="7"></tspan></text>
 <text x="0" y="349" class="n">opus-5-5-xhigh<tspan class="d" dx="7">leaderboard</tspan></text>
 <text x="0" y="366" class="f">go-git 1 · jerryscript 3 · jest 0</text>
 <rect x="330" y="337" width="32.4" height="14" fill="#7d838a"/>
-<text x="370.4" y="349" class="v">4<tspan class="f" dx="7">$96</tspan></text>
-<text x="0" y="404" class="f">Hidden bugs fixed, scored by SWE-sweep's own evaluator; a repository where a test that passed before fails scores 0. Cost is tokens at list price.</text>
+<text x="370.4" y="349" class="v">4<tspan class="f" dx="7"></tspan></text>
+<text x="0" y="404" class="f">Hidden bugs fixed, scored by SWE-sweep's own evaluator; a repository where a test that passed before fails scores 0.</text>
 </svg>
