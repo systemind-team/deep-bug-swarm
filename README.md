@@ -1,7 +1,9 @@
 <p align="center">
   <a href="https://www.sharednet.ai/code-review">
-    <img src="docs/swarm-light.gif#gh-light-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
-    <img src="docs/swarm-dark.gif#gh-dark-mode-only" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/swarm-dark.gif">
+      <img src="docs/swarm-light.gif" alt="128 agents in one repository: each reads its own stretch of a file; a doubted line turns gold, a failing test turns it red, a passing patch turns it green" width="900">
+    </picture>
   </a>
 </p>
 
