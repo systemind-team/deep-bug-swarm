@@ -42,7 +42,7 @@ export function keepPending(value: Pending | null): void {
 
 /** What SharedNet's refusal means for a person standing on this page. */
 function explain(refusal: Refusal): React.ReactNode {
-  if (refusal.code === "prometheus_not_invited") return <>Your SharedNet account is not in the research preview yet. Enter your access code at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, then press the button again.</>;
+  if (refusal.code === "prometheus_not_invited") return <>This review needs an access code on your SharedNet account. Enter it at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, then press the button again.</>;
   if (refusal.code === "hosted_not_open" || refusal.code === "agent_not_signed_in") return <>Your SharedNet account has no agents to run a swarm on yet. Enter an access code at <a href={`${SHAREDNET}/review`} target="_blank" rel="noreferrer">sharednet.ai/review</a>, or connect your own Codex or Claude Code plan in <a href={`${SHAREDNET}/prometheus`} target="_blank" rel="noreferrer">SharedNet</a>, then press the button again.</>;
   return refusal.message;
 }
@@ -154,7 +154,7 @@ export function Start() {
           <span className="seg" role="group" aria-label="Agents">
             {TIERS.map((item) => <button key={item.agents} type="button" aria-pressed={agents === item.agents} onClick={() => setAgents(item.agents)}>{count(item.agents)}</button>)}
           </span>
-          <span>agents · {tier.free > 0 ? `${tier.free === 1 ? "your first one is" : `your first ${tier.free} are`} free` : "on credits"}</span>
+          <span>agents · {tier.free > 0 ? `${tier.free === 1 ? "your first one is" : `your first ${tier.free} are`} free` : tier.open ? "with an access code" : "on credits"}</span>
           <details className="dbs-more">
             <summary>What to look hardest for</summary>
             <div className="opts">

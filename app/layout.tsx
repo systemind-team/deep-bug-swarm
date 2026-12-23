@@ -10,8 +10,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Deep Bug Swarm", template: "%s · Deep Bug Swarm" },
   description: "A swarm of agents reads your whole repository, proves each bug with a failing test, and fixes them one at a time. Runs on SharedNet.",
-  // Research preview: the site is not listed until it is launched.
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f7fa" }, { media: "(prefers-color-scheme: dark)", color: "#040a15" }], colorScheme: "light dark" };
