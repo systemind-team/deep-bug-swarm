@@ -19,6 +19,7 @@
 <p align="center">
   <a href="https://www.sharednet.ai/code-review"><b>Try it</b></a> ·
   <a href="#results">Results</a> ·
+  <a href="#merged-upstream">Merged upstream</a> ·
   <a href="#how-a-review-works">How it works</a> ·
   <a href="#ways-to-use-it">Ways to use it</a> ·
   <a href="https://sharednet.ai/docs">Swarm API</a>
@@ -44,6 +45,48 @@ On [SWE-sweep](https://github.com/facebookresearch/swe-sweep), a public benchmar
 - **The best leaderboard entry on these repositories fixed 17.** Its Fable and Opus entries fixed 4 each.
 
 Scored with the benchmark's own evaluator. The repositories, every run and how to add a row are in [docs/benchmark](docs/benchmark).
+
+## Merged upstream
+
+The bugs the swarm proves go back to the projects they were found in. Since December 8 we have sent 50 pull requests to 26 open-source projects, each fixing a bug a review proved with a failing test.
+
+- **40 fixes landed**, in 21 projects with 240k GitHub stars between them: 38 merged, and 2 taken into a maintainer's own commit. That is 85% of the 47 pull requests their maintainers have decided on.
+- **Merged in a median of 8 hours** from opening.
+- **Ready as sent.** 32 of the 38 merged with no review asking for changes.
+- **Small and tested.** The median merged fix changes 36 lines in 2 files, and 35 of the 38 come with a regression test.
+
+Among them PHPMailer, Pillow, ioredis, FreeRDP, Apache ShenYu, NiceGUI, PlantUML, SwiftFormat, mycli and gitoxide.
+
+<details>
+<summary>Every fix that landed</summary>
+
+| Project | Stars | Merged |
+| --- | ---: | --- |
+| [longbridge/gpui-kit](https://github.com/longbridge/gpui-kit) | 23.8k | [#4460](https://github.com/longbridge/gpui-kit/pull/4460), [#4462](https://github.com/longbridge/gpui-kit/pull/4462) |
+| [PHPMailer/PHPMailer](https://github.com/PHPMailer/PHPMailer) | 22.4k | [#3420](https://github.com/PHPMailer/PHPMailer/pull/3420) |
+| [chenhg5/cc-connect](https://github.com/chenhg5/cc-connect) | 16.7k | [#2586](https://github.com/chenhg5/cc-connect/pull/2586) |
+| [zauberzeug/nicegui](https://github.com/zauberzeug/nicegui) | 16.4k | [#6588](https://github.com/zauberzeug/nicegui/pull/6588), [#6590](https://github.com/zauberzeug/nicegui/pull/6590) |
+| [redis/ioredis](https://github.com/redis/ioredis) | 15.4k | [#2344](https://github.com/redis/ioredis/pull/2344) |
+| [FreeRDP/FreeRDP](https://github.com/FreeRDP/FreeRDP) | 14.2k | [#14569](https://github.com/FreeRDP/FreeRDP/pull/14569) |
+| [python-pillow/Pillow](https://github.com/python-pillow/Pillow) | 14.1k | [#10781](https://github.com/python-pillow/Pillow/pull/10781) |
+| [neuml/txtai](https://github.com/neuml/txtai) | 13.9k | [#1839](https://github.com/neuml/txtai/pull/1839) |
+| [plantuml/plantuml](https://github.com/plantuml/plantuml) | 13.5k | [#3126](https://github.com/plantuml/plantuml/pull/3126), [#3127](https://github.com/plantuml/plantuml/pull/3127), [#3124](https://github.com/plantuml/plantuml/pull/3124) (in [92ada6e](https://github.com/plantuml/plantuml/commit/92ada6e)) |
+| [GitoxideLabs/gitoxide](https://github.com/GitoxideLabs/gitoxide) | 12.3k | [#3321](https://github.com/GitoxideLabs/gitoxide/pull/3321) (in [#3328](https://github.com/GitoxideLabs/gitoxide/pull/3328)) |
+| [dbcli/mycli](https://github.com/dbcli/mycli) | 12.0k | [#2510](https://github.com/dbcli/mycli/pull/2510), [#2511](https://github.com/dbcli/mycli/pull/2511) |
+| [0xJacky/nginx-ui](https://github.com/0xJacky/nginx-ui) | 12.0k | [#2217](https://github.com/0xJacky/nginx-ui/pull/2217), [#2219](https://github.com/0xJacky/nginx-ui/pull/2219), [#2221](https://github.com/0xJacky/nginx-ui/pull/2221) |
+| [nicklockwood/SwiftFormat](https://github.com/nicklockwood/SwiftFormat) | 9.0k | [#2975](https://github.com/nicklockwood/SwiftFormat/pull/2975) |
+| [apache/shenyu](https://github.com/apache/shenyu) | 9.0k | [#9036](https://github.com/apache/shenyu/pull/9036), [#9042](https://github.com/apache/shenyu/pull/9042), [#9050](https://github.com/apache/shenyu/pull/9050) |
+| [traccar/traccar](https://github.com/traccar/traccar) | 8.4k | [#6192](https://github.com/traccar/traccar/pull/6192) |
+| [ThinkInAIXYZ/deepchat](https://github.com/ThinkInAIXYZ/deepchat) | 6.5k | [#2641](https://github.com/ThinkInAIXYZ/deepchat/pull/2641), [#2661](https://github.com/ThinkInAIXYZ/deepchat/pull/2661), [#2663](https://github.com/ThinkInAIXYZ/deepchat/pull/2663), [#2665](https://github.com/ThinkInAIXYZ/deepchat/pull/2665) |
+| [helmfile/helmfile](https://github.com/helmfile/helmfile) | 5.2k | [#2958](https://github.com/helmfile/helmfile/pull/2958), [#2961](https://github.com/helmfile/helmfile/pull/2961) |
+| [version-fox/vfox](https://github.com/version-fox/vfox) | 4.0k | [#913](https://github.com/version-fox/vfox/pull/913), [#914](https://github.com/version-fox/vfox/pull/914), [#942](https://github.com/version-fox/vfox/pull/942) |
+| [mnemosyne-oss/mnemosyne](https://github.com/mnemosyne-oss/mnemosyne) | 3.9k | [#1486](https://github.com/mnemosyne-oss/mnemosyne/pull/1486) |
+| [nextlevelbuilder/goclaw](https://github.com/nextlevelbuilder/goclaw) | 3.7k | [#1756](https://github.com/nextlevelbuilder/goclaw/pull/1756), [#1757](https://github.com/nextlevelbuilder/goclaw/pull/1757), [#1758](https://github.com/nextlevelbuilder/goclaw/pull/1758), [#1759](https://github.com/nextlevelbuilder/goclaw/pull/1759), [#1760](https://github.com/nextlevelbuilder/goclaw/pull/1760) |
+| [embeddings-benchmark/mteb](https://github.com/embeddings-benchmark/mteb) | 3.6k | [#6133](https://github.com/embeddings-benchmark/mteb/pull/6133) |
+
+Counted on GitHub on 2026-12-23.
+
+</details>
 
 ## How a review works
 
