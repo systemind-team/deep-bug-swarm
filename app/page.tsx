@@ -55,7 +55,7 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <p className="dbs-fine">The free reviews come with signing in to SharedNet, and a fix counts as one of the 16-agent ones. After them, and for 128 agents, a review takes an access code; 1,024 agents is opened account by account.<a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one.</a></p>
+            <p className="dbs-fine">Two free reviews and three free fixes come with signing in to SharedNet. After them, and for 128 agents, a review takes an access code; 1,024 agents is opened account by account.<a href={`${REPOSITORY}/issues/new?title=${encodeURIComponent("A 1,024-agent review")}`} target="_blank" rel="noreferrer">Ask for one.</a></p>
           </div>
         </section>
 

@@ -114,7 +114,7 @@ The goals the swarm receives are in [`src/review/goal.ts`](src/review/goal.ts): 
 
 ### On the website
 
-Open [sharednet.ai/code-review](https://www.sharednet.ai/code-review), sign in, paste a GitHub repository and choose a size. Your first 4 reviews are free.
+Open [sharednet.ai/code-review](https://www.sharednet.ai/code-review), sign in, paste a GitHub repository and choose a size. Your first two reviews and three fixes are free.
 
 The page shows the swarm at work, then each proved bug with its test and output, and links any GitHub issue or pull request that already reports it. **Fix** starts a fix for one finding; **Fix all** queues the rest, one at a time.
 
