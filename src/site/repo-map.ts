@@ -79,7 +79,7 @@ const BUGS = [
   ["stale read between check and write", "expected conflict, got overwrite"],
   ["queue grows without bound", "9 GB held by a slow consumer"],
 ] as const;
-const CLEARED = ["validated by the caller", "cannot make it fail", "guarded upstream", "the test passes as written", "unreachable from any route"];
+const CLEARED = ["validated by the caller", "handled two lines above", "guarded upstream", "the test passes as written", "unreachable from any route"];
 
 /** A small seeded generator, so the map is the same picture each time it is opened. */
 function generator(seed: number): () => number {

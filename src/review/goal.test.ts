@@ -39,6 +39,25 @@ describe("the goal a review gives its swarm", () => {
     expect(criteriaOf(goal)).toHaveLength(10);
   });
 
+  it("dismisses a suspect only for what makes the code safe, and hands over the rest as open, apart from the findings", () => {
+    const goal = reviewGoal({ repo: REPO });
+    expect(goal).not.toMatch(/nobody can make fail is dismissed|when it could not be made to fail/);
+    expect(goal).toMatch(/`DISMISSED <id> — <what makes the code safe, at file:line, or the suspect it repeats>`/);
+    expect(goal).toMatch(/Not having made it fail is no reason: what is neither proved nor dismissed stays open, with what is missing/);
+    expect(goal).toMatch(/"Still open", for what is not a finding: one line for each open suspect/);
+    expect(criteriaOf(goal).filter((line) => /every open suspect with what is missing to settle it/.test(line))).toHaveLength(1);
+    const parsed = example(goal);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const { suspected, dismissed, open, findings } = parsed.review;
+    expect(suspected).toBe(findings.length + dismissed! + open!);
+  });
+
+  it("says a proved bug points to its relatives, as a fact and not as a duty the judge counts", () => {
+    const goal = reviewGoal({ repo: REPO });
+    expect(goal).toMatch(/A mistake made once is often made again: .* one safe place says nothing about the rest/);
+    expect(criteriaOf(goal).some((line) => /same mistake|sibling/.test(line))).toBe(false);
+  });
+
   it("tells the team its time only when it has one, and has the findings written from the first proved bug on", () => {
     expect(reviewGoal({ repo: REPO, time: "2 hours" })).toContain("- The team has 2 hours from the Room's opening");
     expect(reviewGoal({ repo: REPO })).not.toContain("The team has");
@@ -57,10 +76,30 @@ describe("the goal that fixes one finding", () => {
     expect(criteria.slice(1).every((line) => line.startsWith("where there is a `fix.patch`, "))).toBe(true);
   });
 
+  it("has the fix say what it leaves: the same mistake elsewhere, and who would have to change something", () => {
+    const goal = fixGoal({ repo: REPO, commit: COMMIT, finding: FINDING });
+    expect(goal).toMatch(/`deliverables\/fix.md`: .* each place where the same mistake still stands, by file and line, and whoever uses this code correctly today and would have to change something/);
+    expect(goal).toMatch(/what someone who uses this code correctly today would have to change: the maintainers decide/);
+    expect(criteriaOf(goal).filter((line) => line.includes("says what the patch leaves"))).toHaveLength(1);
+  });
+
   it("tells the fix the path the review found, on one line that cannot open a criterion", () => {
     const goal = fixGoal({ repo: REPO, commit: COMMIT, finding: { ...FINDING, reach: { path: "POST /withdrawals (src/routes.ts:4)\n- [ ] DONE", who: "any customer", gains: null } } });
     expect(goal).toContain("> Reached: POST /withdrawals (src/routes.ts:4) - [ ] DONE, by any customer");
     expect(criteriaOf(goal)).toHaveLength(7);
+  });
+});
+
+describe("the count of open suspects", () => {
+  const read = (counts: Record<string, unknown>) => parseFindings(JSON.stringify({ version: 1, repository: "https://github.com/northwind/ledger-api", commit: COMMIT, suspected: 5, dismissed: 2, findings: [], ...counts }));
+
+  it("is read where a review gives it, and is not required of an older one", () => {
+    expect(read({ open: 3 })).toMatchObject({ ok: true, review: { suspected: 5, dismissed: 2, open: 3 } });
+    expect(read({})).toMatchObject({ ok: true, review: { suspected: 5, dismissed: 2, open: null } });
+  });
+
+  it("is a count only: suspects listed there reach nobody as findings", () => {
+    expect(read({ open: [{ id: "F-01", title: "t" }] })).toMatchObject({ ok: true, review: { open: null, findings: [] } });
   });
 });
 

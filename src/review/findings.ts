@@ -58,6 +58,12 @@ export type ReviewFindings = {
   commit: string;
   suspected: number | null;
   dismissed: number | null;
+  /**
+   * Suspects neither proved nor dismissed. A count and no more: which they are, and what is missing to
+   * settle each, is in `report.md`, so nothing that reads this file can take one for a finding. Null in
+   * a review made before the swarm was asked for it.
+   */
+  open: number | null;
   findings: Finding[];
 };
 export type ParsedFindings = { ok: true; review: ReviewFindings } | { ok: false; error: string };
@@ -150,7 +156,7 @@ export function parseFindings(text: string): ParsedFindings {
   }
   // Worst first, and within a severity in the order the swarm gave them.
   findings.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
-  return { ok: true, review: { repository, commit, suspected: count(value.suspected), dismissed: count(value.dismissed), findings } };
+  return { ok: true, review: { repository, commit, suspected: count(value.suspected), dismissed: count(value.dismissed), open: count(value.open), findings } };
 }
 
 /**

@@ -398,6 +398,7 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
             {review.suspected !== null ? <><span><b>{review.suspected}</b> suspected</span><i>→</i></> : null}
             <span><b>{findings.length}</b> proved</span>
             {review.dismissed !== null ? <><i>·</i><span><b>{review.dismissed}</b> dismissed by the red team</span></> : null}
+            {review.open ? <><i>·</i><span><b>{review.open}</b> {review.open === 1 ? "suspect" : "suspects"} still open</span></> : null}
             {run.files?.some((file) => file.name === REPORT_FILE) ? <button className="rv-link rv-plain" type="button" onClick={() => void download(requestKey, REPORT_FILE)}>report.md</button> : null}
             <button className="rv-link rv-plain" type="button" aria-expanded={replay.open} onClick={() => void showReplay()}>{replay.open ? "Hide how the swarm worked" : "How the swarm worked"}</button>
           </div>
@@ -408,7 +409,7 @@ function Findings({ requestKey, run, review }: Readonly<{ requestKey: string; ru
       {findings.length === 0 ? (
         <div className="rv-empty">
           <h1>No proved bugs.</h1>
-          <p className="rv-note">The swarm raised {review.suspected ?? "its"} suspects and could not make any of them fail in a test. The report says which parts of the repository it read.</p>
+          <p className="rv-note">The swarm raised {review.suspected ?? "its"} suspects and could not make any of them fail in a test. The report says which parts of the repository it read{review.open ? ", and what is missing to settle the suspects still open" : ""}.</p>
         </div>
       ) : (
         <div className="rv-main">
