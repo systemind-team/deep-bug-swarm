@@ -96,7 +96,7 @@ function review(c) {
     { title: "Judge", lines: ["every checkbox line", "of the goal"] },
     { title: "findings.json", mono: true, kind: "result", lines: [{ text: "report.md", mono: true }, "written after each proof"] },
   ]);
-  aside(210, "cannot be made to fail", { title: "Dismissed, with the reason" });
+  aside(210, "does not fail", { title: "Dismissed or still open", lines: ["each with the reason"] });
   out.push(arrow(c, [[450, 389], [450, 428]], { label: "you press Fix on a finding", at: [460, 413] }));
 
   out.push(frame(c, { y: 428, h: 216, title: "3 · Fix, one finding at a time" }));
@@ -108,7 +108,7 @@ function review(c) {
   ]);
   aside(466, "passes", { title: "Fixed upstream: a note" });
   return page(c, 900, 646, "How a review works",
-    "Read all of it: clone the repository at one commit; areas.md cuts the source into areas of about 3,000 lines; builders claim an area, read it, mark it read and take another; they raise suspects with file, line and the input that breaks it. Prove each suspect: the red team writes a test where and as the repository's tests are; a suspect whose test fails gets its reach and known reports checked, a suspect that cannot be made to fail is dismissed with the reason; a judge checks every checkbox line of the goal; findings.json and report.md are written after each proof. Fix, one finding at a time, when you press Fix: the proof runs again on the latest default branch, and if it passes the bug was fixed upstream and the run ends with a note; otherwise the smallest patch, the failing test kept as the regression test, the repository's suite before and after, and pull request text in the repository's style, which you decide whether to send.",
+    "Read all of it: clone the repository at one commit; areas.md cuts the source into areas of about 3,000 lines; builders claim an area, read it, mark it read and take another; they raise suspects with file, line and the input that breaks it. Prove each suspect: the red team writes a test where and as the repository's tests are; a suspect whose test fails gets its reach and known reports checked, a suspect is dismissed for what makes the code safe, and one neither proved nor dismissed is reported as still open; a judge checks every checkbox line of the goal; findings.json and report.md are written after each proof. Fix, one finding at a time, when you press Fix: the proof runs again on the latest default branch, and if it passes the bug was fixed upstream and the run ends with a note; otherwise the smallest patch, the failing test kept as the regression test, the repository's suite before and after, and pull request text in the repository's style, which you decide whether to send.",
     out.join("\n"));
 }
 
