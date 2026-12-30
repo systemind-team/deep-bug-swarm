@@ -43,13 +43,25 @@ describe("the goal a review gives its swarm", () => {
     const goal = reviewGoal({ repo: REPO });
     expect(goal).not.toMatch(/nobody can make fail is dismissed|when it could not be made to fail/);
     expect(goal).toMatch(/`DISMISSED <id> — <what makes the code safe, at file:line, or the suspect it repeats>`/);
-    expect(goal).toMatch(/Not having made it fail is no reason: what is neither proved nor dismissed stays open, with what is missing/);
+    expect(goal).toMatch(/Not having made it fail is no reason: a suspect that was tried and is neither proved nor dismissed stays open/);
     expect(goal).toMatch(/"Still open", for what is not a finding: one line for each open suspect/);
-    expect(criteriaOf(goal).filter((line) => /every open suspect with what is missing to settle it/.test(line))).toHaveLength(1);
     const parsed = example(goal);
     if (!parsed.ok) throw new Error(parsed.error);
     const { suspected, dismissed, open, findings } = parsed.review;
     expect(suspected).toBe(findings.length + dismissed! + open!);
+  });
+
+  it("takes a suspect as open only once it was tried: a test nobody wrote is work left, in the goal, the report and what the judge checks", () => {
+    const goal = reviewGoal({ repo: REPO });
+    expect(goal).toMatch(/stays open, with what was tried and what stopped it/);
+    expect(goal).toMatch(/A test nobody has written yet stopped nothing, it is work left to do/);
+    expect(goal).toMatch(/one line for each open suspect with its file and line, what would go wrong, what was tried, and what stopped it/);
+    expect(criteriaOf(goal).filter((line) => /every open suspect with what was tried on it and what stopped that/.test(line))).toHaveLength(1);
+    expect(goal).not.toMatch(/what is missing/);
+  });
+
+  it("has every proved bug handed in, not only proved bugs", () => {
+    expect(reviewGoal({ repo: REPO })).toMatch(/Every proved bug goes into `deliverables\/findings.json`, and nothing else does\. One proved in the Room and not written there never reaches the person/);
   });
 
   it("says a proved bug points to its relatives, as a fact and not as a duty the judge counts", () => {

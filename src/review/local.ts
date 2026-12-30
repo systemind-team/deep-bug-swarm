@@ -52,7 +52,7 @@ export function localTask(input: { repo: ReviewRepo; focus?: readonly Focus[]; s
     `You are ${input.seats.length} agents in one SharedNet Room. You share this workspace and talk only through the Room.`,
     "",
     `- ${named(builders)}: ${builders.length > 1 ? "builders. Divide the codebase between you" : "the builder. Take the whole codebase"}, read it and raise suspects, as above.`,
-    `- ${named(red)}: the red team. Build nothing: take each suspect and make it fail in a test, or find what makes the code safe, as above. When every suspect is proved, dismissed or open for a reason you can name, and both files are in \`deliverables/\`, post DONE as a message of its own.`,
+    `- ${named(red)}: the red team. Build nothing: take each suspect and make it fail in a test, or find what makes the code safe, as above. When every suspect has been tried and is proved, dismissed or open, every proved bug is written up, and both files are in \`deliverables/\`, post DONE as a message of its own.`,
     `- DONE runs \`${CHECK_COMMAND}\`, which reads \`deliverables/findings.json\` and \`deliverables/report.md\` the way the Deep Bug Swarm page reads them. If it fails, \`runner\` says why in the Room: fix that, then post DONE again. Leave \`${CHECK_FOLDER}/\` as it is.`,
     "",
   ].join("\n");
