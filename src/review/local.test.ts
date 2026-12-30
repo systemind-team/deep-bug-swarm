@@ -44,7 +44,7 @@ describe("localTask", () => {
     expect(task.startsWith("# Code review: o/r\n")).toBe(true);
     expect(task).toContain("- `codex-1`, `codex-2`: builders.");
     expect(task).toContain("- `claude-code-1`: the red team.");
-    expect(task).toMatch(/When every suspect is proved, dismissed or open for a reason you can name/);
+    expect(task).toMatch(/When every suspect has been tried and is proved, dismissed or open, every proved bug is written up,/);
     expect(task).toContain(`DONE runs \`${CHECK_COMMAND}\``);
   });
 });

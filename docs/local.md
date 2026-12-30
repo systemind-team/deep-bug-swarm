@@ -114,7 +114,7 @@ In the review's folder:
 | File | What it holds |
 | --- | --- |
 | `deliverables/findings.json` | the proved bugs, in the shape the site shows |
-| `deliverables/report.md` | what was read, the counts of suspected, proved, dismissed and open, why each finding matters, and what is missing to settle each open suspect |
+| `deliverables/report.md` | what was read, the counts of suspected, proved, dismissed and open, why each finding matters, and what was tried on each open suspect and what stopped it |
 | `suspects.md` | every suspect raised, and what makes the code safe for each dismissed one |
 | `repo/` | the clone the team reviewed |
 | `runs/rom_…/` | the run's record: `room.ndjson` (every line), `checks.ndjson`, `episode.json` (who did what, tokens), `workspace.git` (the folder at each change), `agents/<seat>/` (each agent's own trace) |
